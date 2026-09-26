@@ -20,6 +20,7 @@ class GEPAConfig:
     num_threads: int = 2
     seed: int = 0
     cache: bool = False
+    runtime_requires_network: bool = True
 
 
 @dataclass(frozen=True)

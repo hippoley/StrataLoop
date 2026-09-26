@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 
+from ...arena import ArenaContender
 from ...benchmark import build_benchmark
 from ...models import (
     ImprovementKind,
@@ -20,6 +21,21 @@ from .dspy_bridge import (
     make_signature,
     split_adaptation,
 )
+
+
+def as_arena_contender(result: GEPAExperimentResult) -> ArenaContender:
+    """Expose a completed GEPA candidate through the provider-neutral arena IR.
+
+    Selection is explicitly based on GEPA's validation evidence. The held-out
+    receipt remains post-selection evidence and is not consulted by FamilyArena.
+    """
+    return ArenaContender(
+        contender_id=f"gepa:{result.family}",
+        provider="dspy.GEPA",
+        proposal=result.proposal,
+        selection_split="validation",
+        artifact=result.optimized_instruction,
+    )
 
 
 def run_gepa_experiment(
@@ -102,13 +118,16 @@ def run_gepa_experiment(
         expected_quality_gain=validation_after - validation_before,
         context_tokens=(len(instruction) + 3) // 4,
         latency_ms=latency_ms,
+        requires_network=config.runtime_requires_network,
         adaptation_cost_usd=compile_cost,
+        adaptation_metric_calls=metric_calls,
         regression_risk=max(0.0, regression_delta),
         reversible=True,
         details={
             "provider": "dspy.GEPA",
             "student_model": config.student_model,
             "reflection_model": config.reflection_model,
+            "selection_split": "validation",
             "metric_calls": (
                 str(metric_calls) if metric_calls is not None else "unknown"
             ),
@@ -151,6 +170,13 @@ def run_gepa_experiment(
     )
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() not in {"0", "false", "no", "off"}
+
+
 def main() -> None:
     student = os.environ.get("STRATALOOP_STUDENT_MODEL")
     reflection = os.environ.get("STRATALOOP_REFLECTION_MODEL")
@@ -168,7 +194,14 @@ def main() -> None:
 
     result = run_gepa_experiment(
         family,
-        GEPAConfig(student, reflection),
+        GEPAConfig(
+            student,
+            reflection,
+            runtime_requires_network=_env_bool(
+                "STRATALOOP_RUNTIME_REQUIRES_NETWORK",
+                True,
+            ),
+        ),
     )
     print(
         json.dumps(
@@ -182,6 +215,7 @@ def main() -> None:
                 "regression_delta": result.receipt.regression_delta,
                 "context_tokens": result.proposal.context_tokens,
                 "latency_ms": result.proposal.latency_ms,
+                "requires_network": result.proposal.requires_network,
                 "compile_cost_usd": result.compile_cost_usd,
                 "metric_calls": result.metric_calls,
                 "optimized_instruction": result.optimized_instruction,
