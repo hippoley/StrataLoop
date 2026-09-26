@@ -24,7 +24,7 @@ A long-lived edge agent needs a different decision first:
 
 ## First falsifiable result
 
-StrataLoop now includes a 200-case executable state-tree tournament rather than only architecture diagrams.
+StrataLoop includes a 200-case executable state-tree tournament rather than only architecture diagrams.
 
 ```text
 strategy        heldout   gain     ctx    cost
@@ -42,7 +42,23 @@ state_preservation     → skill
 safety_guard           → code
 ```
 
-This is **synthetic but executable** evidence. It is not production or real-user evidence. See [`docs/EXPERIMENT-001.md`](docs/EXPERIMENT-001.md) for the benchmark, assumptions, and limitations.
+This is **synthetic but executable** evidence. It is not production or real-user evidence. See [`docs/EXPERIMENT-001.md`](docs/EXPERIMENT-001.md).
+
+## First real external optimizer boundary
+
+StrataLoop now has an optional **DSPy GEPA adapter**:
+
+- converts StrataLoop benchmark cases into real DSPy `Example` objects;
+- defines a typed state-delta DSPy signature;
+- returns `dspy.Prediction(score=..., feedback=...)` for GEPA reflection;
+- keeps held-out cases completely outside `GEPA.compile()`;
+- measures baseline vs optimized validation, held-out, regression, latency, context size, and provider-reported compile cost;
+- converts the result back into native `ImprovementProposal` + `ImprovementReceipt`;
+- CI installs the real DSPy package and verifies the adapter contract.
+
+The adapter is implemented and API-tested, but a real GEPA optimization run still requires a configured model provider. No GEPA benchmark improvement is claimed yet.
+
+See [`docs/EXPERIMENT-002-GEPA.md`](docs/EXPERIMENT-002-GEPA.md).
 
 ## Core loop
 
@@ -82,14 +98,18 @@ ImprovementReceipt
 - adaptation-vs-held-out replay;
 - regression controls;
 - always-one-mechanism baselines;
+- optional DSPy GEPA adapter boundary;
+- GEPA train/validation/held-out isolation;
+- real DSPy package contract test in CI;
 - CI on Python 3.11–3.13.
 
 ## What is deliberately **not** implemented yet
 
 - automatic failure mining from production trajectories;
-- real GEPA / Prime / DGM / OpenEvolve / Agent Lightning / ART adapters;
-- LLM-generated candidate patches;
-- measured edge-device RAM / energy / latency;
+- a completed provider-backed GEPA optimization run with published receipt;
+- Prime / DGM / OpenEvolve / Agent Lightning / ART adapters;
+- LLM-generated Skill / Code candidate patches;
+- measured edge-device RAM / energy / production latency;
 - real household habit learning;
 - automatic device actuation or promotion;
 - SFT / DPO / RL weight updates.
@@ -98,7 +118,7 @@ Those are future milestones only after the current thesis survives stronger real
 
 ## Quick start
 
-Requires Python 3.11+ and no third-party runtime dependencies.
+Core runtime has no third-party dependencies.
 
 ```bash
 pip install -e .
@@ -106,18 +126,37 @@ python -m unittest discover -s tests -v
 python -m strataloop.tournament_demo
 ```
 
+For the GEPA adapter:
+
+```bash
+pip install -e '.[gepa]'
+
+export STRATALOOP_STUDENT_MODEL='<dspy model id>'
+export STRATALOOP_REFLECTION_MODEL='<dspy model id>'
+export STRATALOOP_GEPA_FAMILY='correction_resolution'
+
+python -m strataloop.adapters.gepa.runner
+```
+
+Provider credentials remain in the provider environment expected by DSPy/LiteLLM; StrataLoop does not accept or persist them.
+
 ## Project structure
 
 ```text
 src/strataloop/
-├── models.py          # shared improvement IR + budgets + receipts
-├── router.py          # heuristic routing + measured proposal selection
-├── habit.py           # temporal habit evidence decay
-├── probe.py           # staged authority / playable probes
-├── benchmark.py       # executable 200-case state-tree benchmark
-├── improvers.py       # prompt / skill / code candidate generators
-├── tournament.py      # replay, comparison, receipts, strategy evaluation
-└── tournament_demo.py # reproducible Experiment 001 report
+├── models.py
+├── router.py
+├── habit.py
+├── probe.py
+├── benchmark.py
+├── improvers.py
+├── tournament.py
+├── tournament_demo.py
+└── adapters/
+    └── gepa/
+        ├── contracts.py
+        ├── dspy_bridge.py
+        └── runner.py
 ```
 
 ## Design principles
@@ -132,7 +171,7 @@ src/strataloop/
 
 ## Near-term direction
 
-The next meaningful step is not another abstraction. It is replacing one synthetic improver/failure family with a **real external improver and real state-tree trajectories** while leaving the evaluator and receipt contract unchanged.
+The next Reality Delta is to run the real GEPA adapter with a configured provider and compare its measured Prompt proposal against the existing Skill / Code alternatives under the same StrataLoop budget. After that, replace one synthetic benchmark family with real state-tree trajectories.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
