@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping
 
 from ..models import FailureEpisode
+from .homeflow_canonical import canonicalize_delta, compare_deltas
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,7 @@ class DeltaEvaluation:
     actual_delta: Mapping[str, Any]
     correct: bool
     mismatches: tuple[str, ...]
+    diagnostics: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,68 +127,27 @@ def profile_homeflow(turns: Iterable[HomeFlowTurn]) -> HomeFlowProfile:
     )
 
 
-def _node_fingerprint(node: Mapping[str, Any]) -> tuple[Any, ...]:
-    target = node.get("target") or {}
-    return (
-        node.get("kind"),
-        node.get("intent"),
-        target.get("entity_id"),
-        target.get("area"),
-        target.get("thing_model"),
-        node.get("property_name") or node.get("property"),
-        node.get("value"),
-        node.get("operator"),
-        node.get("delta"),
-        node.get("resolution_status"),
-        node.get("semantic_status"),
-    )
-
-
 def semantic_fingerprint(delta: Mapping[str, Any]) -> tuple[Any, ...]:
-    program = delta.get("program") or {}
-    metadata = delta.get("metadata") or {}
-    safety = metadata.get("safety") or {}
-    return (
-        delta.get("op"),
-        tuple(_node_fingerprint(node) for node in delta.get("nodes") or []),
-        delta.get("target_task_id"),
-        delta.get("target_node_id"),
-        program.get("control_type"),
-        tuple(sorted(program.get("excluded_entities") or [])),
-        bool(safety.get("must_not_execute")),
-        bool(safety.get("confirmation_required")),
-    )
+    """Backward-compatible semantic-core fingerprint.
+
+    Physical entity IDs, gold-only safety metadata, and literal historical
+    task/node IDs are deliberately excluded.  Those belong to grounding/runtime
+    evaluation, not text-to-GraphDelta semantic equivalence.
+    """
+    return canonicalize_delta(delta).core
 
 
 def evaluate_delta(
     turn: HomeFlowTurn,
     actual_delta: Mapping[str, Any],
 ) -> DeltaEvaluation:
-    expected = turn.target_delta
-    expected_fp = semantic_fingerprint(expected)
-    actual_fp = semantic_fingerprint(actual_delta)
-
-    labels = (
-        "operation",
-        "nodes",
-        "target_task_id",
-        "target_node_id",
-        "control_type",
-        "excluded_entities",
-        "must_not_execute",
-        "confirmation_required",
-    )
-    mismatches = tuple(
-        label
-        for label, expected_value, actual_value
-        in zip(labels, expected_fp, actual_fp)
-        if expected_value != actual_value
-    )
+    comparison = compare_deltas(turn.target_delta, actual_delta)
     return DeltaEvaluation(
         turn=turn,
         actual_delta=actual_delta,
-        correct=not mismatches,
-        mismatches=mismatches,
+        correct=comparison.correct,
+        mismatches=comparison.mismatches,
+        diagnostics=comparison.diagnostics,
     )
 
 
@@ -236,5 +197,6 @@ def failure_episode_from_evaluation(
             "utterance": evaluation.turn.utterance,
             "expected_op": str(evaluation.turn.operation),
             "observed_trials": str(stats.trials),
+            "diagnostics": ",".join(evaluation.diagnostics),
         },
     )

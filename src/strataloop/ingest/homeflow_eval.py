@@ -26,10 +26,22 @@ class HomeFlowEvaluationReport:
     failures: int
     scenario_trials: Mapping[str, int]
     scenario_failures: Mapping[str, int]
+    mismatch_counts: Mapping[str, int]
+    diagnostic_counts: Mapping[str, int]
 
     @property
     def accuracy(self) -> float:
         return self.correct / self.turns if self.turns else 0.0
+
+    @property
+    def scenario_accuracy(self) -> Mapping[str, float]:
+        return {
+            scenario: (
+                (trials - self.scenario_failures.get(scenario, 0)) / trials
+                if trials else 0.0
+            )
+            for scenario, trials in self.scenario_trials.items()
+        }
 
 
 @dataclass(frozen=True)
@@ -45,6 +57,8 @@ def load_prediction_jsonl(path: str | Path) -> dict[str, Mapping[str, Any]]:
       {"turn_id": "...", "actual_delta": {...}}
     or
       {"turn_id": "...", "predicted_delta": {...}}
+    or the NLUSLOT batch form
+      {"id": "...", "predicted_delta": {...}}
 
     `target_delta` is intentionally not accepted: callers must make the
     distinction between oracle targets and observed predictions explicit.
@@ -55,10 +69,10 @@ def load_prediction_jsonl(path: str | Path) -> dict[str, Mapping[str, Any]]:
             if not line.strip():
                 continue
             raw = json.loads(line)
-            turn_id = raw.get("turn_id")
+            turn_id = raw.get("turn_id") or raw.get("id")
             if not turn_id:
                 raise ValueError(
-                    f"prediction line {line_number} missing turn_id"
+                    f"prediction line {line_number} missing turn_id/id"
                 )
             if "actual_delta" in raw:
                 delta = raw["actual_delta"]
@@ -82,6 +96,8 @@ def evaluate_homeflow_predictions(
     outcomes: list[DeltaEvaluation] = []
     scenario_trials: Counter[str] = Counter()
     scenario_failures: Counter[str] = Counter()
+    mismatch_counts: Counter[str] = Counter()
+    diagnostic_counts: Counter[str] = Counter()
     missing = 0
 
     for turn in targets:
@@ -94,6 +110,8 @@ def evaluate_homeflow_predictions(
         outcomes.append(outcome)
         if not outcome.correct:
             scenario_failures[turn.scenario_type] += 1
+            mismatch_counts.update(outcome.mismatches)
+        diagnostic_counts.update(outcome.diagnostics)
 
     episodes: list[FailureEpisode] = []
     for outcome in outcomes:
@@ -133,6 +151,8 @@ def evaluate_homeflow_predictions(
         failures=len(outcomes) - correct,
         scenario_trials=dict(scenario_trials),
         scenario_failures=dict(scenario_failures),
+        mismatch_counts=dict(mismatch_counts),
+        diagnostic_counts=dict(diagnostic_counts),
     )
     return HomeFlowEvaluationResult(report, tuple(episodes))
 
