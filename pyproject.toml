@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "strataloop"
+version = "0.0.1"
+description = "A learning control plane for resource-constrained agents."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+authors = [{name = "StrataLoop contributors"}]
+keywords = ["agents", "continual-learning", "self-improvement", "edge-ai", "reinforcement-learning"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
