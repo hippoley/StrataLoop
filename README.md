@@ -4,165 +4,137 @@
 
 > Don't just improve the agent. Learn where improvement should live.
 
-StrataLoop routes real agent failures to the cheapest learning mechanism that can actually fix them — **memory, prompt, skill, code, or weights** — then validates the change with reversible probes before promotion.
+StrataLoop routes agent failures to the cheapest learning mechanism that can actually fix them — **memory, prompt, skill, code, or weights** — then tests the change under the same evidence, resource budget, and regression suite before promotion.
 
 It is not another agent framework, prompt optimizer, memory layer, or RL trainer. StrataLoop is the control plane *between* them.
 
-## Why
+## The question StrataLoop asks
 
-Most self-improving agent stacks optimize one layer at a time:
+Most self-improving stacks assume the learning mechanism in advance:
 
-- prompt optimizers mutate instructions;
-- memory systems persist episodes;
-- skill systems package reusable procedures;
-- code-evolution systems mutate scaffolds;
-- RL systems update model weights.
+- prompt optimizer → change the prompt;
+- memory system → write memory;
+- skill system → add a skill;
+- code evolution → mutate the scaffold;
+- RL system → update weights.
 
-Real long-lived agents need a different question answered first:
+A long-lived edge agent needs a different decision first:
 
 **Given this failure, this device, this budget, and this history — where should the fix live?**
 
-StrataLoop makes that decision explicit, testable, reversible, and auditable.
+## First falsifiable result
+
+StrataLoop now includes a 200-case executable state-tree tournament rather than only architecture diagrams.
+
+```text
+strategy        heldout   gain     ctx    cost
+always_prompt     0.500   +0.200     82  $0.06
+always_skill      0.650   +0.350     89  $0.50
+always_code       0.500   +0.200      0  $0.60
+strataloop        0.850   +0.550     99  $0.78
+```
+
+Under a 256-token / 50-ms / $1-per-candidate edge budget, the measured selector chooses:
+
+```text
+correction_resolution → prompt
+state_preservation     → skill
+safety_guard           → code
+```
+
+This is **synthetic but executable** evidence. It is not production or real-user evidence. See [`docs/EXPERIMENT-001.md`](docs/EXPERIMENT-001.md) for the benchmark, assumptions, and limitations.
 
 ## Core loop
 
-~~~text
+```text
 real trajectory
       ↓
 FailureEpisode
       ↓
-LearningRouter
+Candidate improvers
       ↓
 ┌────────┬────────┬───────┬──────┬─────────┐
 memory   prompt   skill   code   weights
 └────────┴────────┴───────┴──────┴─────────┘
       ↓
-Playable Probe
-shadow → suggest → reversible action → promote
+shared replay evaluator
       ↓
-held-out replay + resource accounting
+resource + regression accounting
+      ↓
+LearningRouter.select(...)
+      ↓
+Playable Probe
+observe → shadow → suggest → reversible action → promote
       ↓
 ImprovementReceipt
-      ↓
-promote / reject / rollback
-~~~
+```
 
-## What makes StrataLoop different
+## What is implemented now
 
-### 1. Resource constraints are first-class
+- typed `FailureEpisode`, `ResourceBudget`, `ImprovementProposal`, and `ImprovementReceipt` IR;
+- hard feasibility checks for context, latency, and adaptation cost;
+- transparent pre-evaluation routing heuristics;
+- measured proposal selection after replay;
+- temporal-habit confidence decay;
+- staged playable-probe authority;
+- deterministic 200-case state-tree benchmark;
+- executable Prompt / Skill / Code candidate patches;
+- adaptation-vs-held-out replay;
+- regression controls;
+- always-one-mechanism baselines;
+- CI on Python 3.11–3.13.
 
-Every adaptation is evaluated against a budget:
+## What is deliberately **not** implemented yet
 
-~~~text
-tokens · RAM · latency · energy · privacy · user friction
-~~~
+- automatic failure mining from production trajectories;
+- real GEPA / Prime / DGM / OpenEvolve / Agent Lightning / ART adapters;
+- LLM-generated candidate patches;
+- measured edge-device RAM / energy / latency;
+- real household habit learning;
+- automatic device actuation or promotion;
+- SFT / DPO / RL weight updates.
 
-A +7% prompt patch that adds 1,800 tokens can lose to a +6% skill that costs 120 tokens.
-
-### 2. Habit is not memory
-
-StrataLoop represents slow-changing behavior as temporal hypotheses with evidence, counter-evidence, confidence decay, and explicit exceptions.
-
-### 3. Learning happens through playable probes
-
-A candidate does not jump directly into production. It earns authority through staged reality contact:
-
-~~~text
-observe → shadow → suggest → reversible action → promote
-~~~
-
-### 4. Capability promotion
-
-A useful behavior can migrate between layers as evidence accumulates:
-
-~~~text
-experience → memory → prompt → skill → scaffold → training data → weights
-~~~
-
-If a new model regresses, the path can reverse temporarily via a skill or prompt hotfix.
-
-### 5. Improvement receipts
-
-Every promoted change should be able to answer:
-
-- what failed?
-- what hypothesis was tested?
-- what changed?
-- what did it cost?
-- did held-out cases improve?
-- did unrelated behavior regress?
-- can we roll it back?
+Those are future milestones only after the current thesis survives stronger reality checks.
 
 ## Quick start
 
 Requires Python 3.11+ and no third-party runtime dependencies.
 
-~~~bash
+```bash
 pip install -e .
-python -m strataloop.demo
 python -m unittest discover -s tests -v
-~~~
+python -m strataloop.tournament_demo
+```
 
-From a source checkout without installing:
+## Project structure
 
-~~~bash
-PYTHONPATH=src python -m strataloop.demo
-PYTHONPATH=src python -m unittest discover -s tests -v
-~~~
-
-## Example decision
-
-A home agent receives:
-
-~~~text
-"Keep the living-room AC on. Turn on the bedroom one too, at 23°C."
-~~~
-
-The agent incorrectly replaces the existing living-room state.
-
-StrataLoop can classify the failure as repeated, procedural, reversible, and local to the state-transition policy. Under a tight edge budget it can prefer a compact skill patch over a large prompt patch or an expensive weight update.
-
-~~~text
-FailureEpisode
-  class = state_preservation
-  recurrence = 0.72
-  reversibility = high
-  edge_budget = tight
-
-→ route: SKILL
-→ probe: SHADOW
-→ held-out replay
-→ receipt
-~~~
-
-## Architecture
-
-~~~text
+```text
 src/strataloop/
-├── models.py      # typed IR: failures, budgets, proposals, receipts
-├── router.py      # baseline learning router
-├── habit.py       # temporal habit evidence + confidence decay
-├── probe.py       # staged playable-probe policy
-└── demo.py        # runnable end-to-end example
-~~~
+├── models.py          # shared improvement IR + budgets + receipts
+├── router.py          # heuristic routing + measured proposal selection
+├── habit.py           # temporal habit evidence decay
+├── probe.py           # staged authority / playable probes
+├── benchmark.py       # executable 200-case state-tree benchmark
+├── improvers.py       # prompt / skill / code candidate generators
+├── tournament.py      # replay, comparison, receipts, strategy evaluation
+└── tournament_demo.py # reproducible Experiment 001 report
+```
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design contract and [`docs/ROADMAP.md`](docs/ROADMAP.md) for the reality-first roadmap.
+## Design principles
 
-## Near-term adapters
+**Resource constraints are first-class.** A slightly stronger fix can lose if it consumes too much context, latency, adaptation budget, or later edge resources.
 
-StrataLoop is deliberately optimizer-agnostic. Planned adapters are treated as competing learning mechanisms, not dependencies:
+**Habit is not memory.** Long-term behavior should accumulate evidence, exceptions, recency, and decay instead of becoming permanent after one event.
 
-- GEPA / DSPy → prompt/textual-policy proposals
-- Prime-style refinement → memory/skill proposals
-- DGM / OpenEvolve → scaffold/code proposals
-- Agent Lightning / ART → policy/weight proposals
-- human operator → explicit intervention proposals
+**Reality arbitrates improvement.** A candidate does not become policy because an LLM says it is better. It must survive replay, held-out cases, regression checks, and eventually staged real-world probes.
 
-## Project status
+**Capabilities can move layers.** A behavior may begin as memory, become a skill, later be distilled into code or weights, and fall back to a skill again after model regression.
 
-**v0.0.1 — executable thesis.**
+## Near-term direction
 
-The current code proves the IR and routing contract. It does **not** claim that the baseline router is intelligent. The first real milestone is empirical: on a fixed adaptation budget, a routed mix of mechanisms must beat always using one mechanism on held-out failures.
+The next meaningful step is not another abstraction. It is replacing one synthetic improver/failure family with a **real external improver and real state-tree trajectories** while leaving the evaluator and receipt contract unchanged.
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## License
 

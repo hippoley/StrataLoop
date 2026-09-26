@@ -1,6 +1,6 @@
 # Reality-first roadmap
 
-## M0 — Executable thesis (current)
+## M0 — Executable thesis ✅
 
 - typed failure/proposal/receipt IR
 - deterministic baseline learning router
@@ -9,42 +9,60 @@
 - staged playable-probe authority
 - one runnable home-state example
 
-## M1 — First falsifiable tournament
+## M1 — First falsifiable tournament ✅ prototype
 
-Build one dataset of repeated state-preservation failures and compare:
+Implemented in `strataloop.tournament`:
 
-- always-prompt
-- always-skill
-- always-code
-- routed strategy
+- 200 deterministic state-tree cases
+- 100 adaptation / 100 held-out split
+- executable prompt / skill / code patches
+- shared replay evaluator
+- regression controls
+- hard edge budget feasibility
+- `ImprovementReceipt` generation
+- always-prompt / always-skill / always-code baselines
+- mixed StrataLoop strategy
 
-Success criterion: routed strategy achieves higher held-out gain per adaptation dollar under a fixed context budget.
+Current held-out result: **0.85 StrataLoop vs 0.65 best single-mechanism baseline**.
 
-## M2 — Provider adapters
+This is synthetic evidence, not production validation. See `docs/EXPERIMENT-001.md`.
 
-Start with only three:
+## M2 — First external/real adapter
 
-- GEPA/DSPy-like prompt provider
-- skill proposal provider
-- code/state-transition provider
+Replace at least one hand-authored improver with a real provider while preserving the same IR:
 
-Do not add RL until M1 proves routing value.
+- GEPA/DSPy prompt proposal, or
+- a real skill-generating agent, or
+- a code mutation provider.
 
-## M3 — Improvement receipts
+Success criterion: candidate artifact is produced by the external improver, replayed by StrataLoop, and accepted/rejected from measured evidence without provider-specific logic in the evaluator.
 
-Persist:
+## M3 — Real trajectory ingestion
 
-- source episode lineage
-- proposal hypothesis
-- replay evidence
-- held-out delta
-- regression delta
-- latency/context/cost impact
-- rollback handle
+Feed a real multi-room/multi-device state-tree agent trace into `FailureEpisode` extraction.
 
-## M4 — Temporal habit probe
+First target families:
 
-Run in a real or high-fidelity home environment:
+- ADD vs REPLACE
+- correction / negation
+- reference resolution
+- untouched-state preservation
+
+Success criterion: no benchmark case is manually authored for at least one failure family.
+
+## M4 — Edge measurements
+
+Replace estimated resource fields with measurements on a target edge runtime:
+
+- context tokens
+- TTFT / end-to-end latency
+- peak RAM / KV cache
+- energy where available
+- offline availability
+
+## M5 — Temporal habit probe
+
+Run a real or high-fidelity long-lived environment:
 
 - observe habit candidate
 - shadow predictions
@@ -52,11 +70,11 @@ Run in a real or high-fidelity home environment:
 - reversible actuation
 - confidence update and decay
 
-## M5 — Slow-loop learning
+## M6 — Slow-loop learning
 
-Only after enough repeated evidence:
+Only after repeated evidence exists:
 
 - export training slices
-- ART / Agent Lightning / Prime-RL adapter
+- Agent Lightning / ART / Prime-RL adapter
 - compare skill vs weight distillation
 - retire context-heavy skills when weights absorb the capability
