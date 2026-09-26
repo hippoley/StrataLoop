@@ -27,15 +27,29 @@ Current held-out result: **0.85 StrataLoop vs 0.65 best single-mechanism baselin
 
 This is synthetic evidence, not production validation. See `docs/EXPERIMENT-001.md`.
 
-## M2 — First external/real adapter
+## M2 — First external/real adapter 🟡
 
-Replace at least one hand-authored improver with a real provider while preserving the same IR:
+DSPy GEPA adapter boundary is now implemented:
 
-- GEPA/DSPy prompt proposal, or
-- a real skill-generating agent, or
-- a code mutation provider.
+- optional `strataloop[gepa]` dependency
+- real DSPy `Example` conversion
+- typed DSPy state-delta signature
+- GEPA feedback metric with textual failure feedback
+- strict train / validation / held-out separation
+- optimized instruction extraction
+- provider-reported compile-cost accounting
+- measured inference latency
+- conversion back to StrataLoop `ImprovementProposal` / `ImprovementReceipt`
+- CI contract test against the real DSPy package
 
-Success criterion: candidate artifact is produced by the external improver, replayed by StrataLoop, and accepted/rejected from measured evidence without provider-specific logic in the evaluator.
+Still required to close M2:
+
+- run GEPA with a configured model provider
+- publish the real receipt
+- compare the real GEPA Prompt proposal against Skill / Code under the same budget
+- accept or reject it from measured evidence
+
+See `docs/EXPERIMENT-002-GEPA.md`.
 
 ## M3 — Real trajectory ingestion
 
