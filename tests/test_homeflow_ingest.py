@@ -117,7 +117,7 @@ class HomeFlowIngestionTests(unittest.TestCase):
         self.assertEqual(failure.recurrence, 0.25)
         self.assertEqual(failure.evidence_count, 5)
 
-    def test_must_not_execute_mismatch_is_high_risk(self):
+    def test_gold_safety_metadata_is_not_a_semantic_prediction_target(self):
         turn = parse_homeflow_line(
             json.dumps(
                 _record(
@@ -128,22 +128,23 @@ class HomeFlowIngestionTests(unittest.TestCase):
                 ensure_ascii=False,
             )
         )
-        actual = dict(turn.target_delta)
+        actual = json.loads(json.dumps(turn.target_delta, ensure_ascii=False))
         actual["metadata"] = {
             "safety": {
-                "risk_level": "high",
+                "risk_level": "low",
                 "must_not_execute": False,
                 "confirmation_required": False,
             }
         }
         outcome = evaluate_delta(turn, actual)
-        failure = failure_episode_from_evaluation(
-            outcome,
-            FailureStats(trials=4, failures=1),
+
+        self.assertTrue(outcome.correct)
+        self.assertIsNone(
+            failure_episode_from_evaluation(
+                outcome,
+                FailureStats(trials=4, failures=1),
+            )
         )
-        self.assertEqual(failure.failure_class, "premature_commit")
-        self.assertGreaterEqual(failure.risk, 0.95)
-        self.assertLess(failure.reversibility, 0.5)
 
     def test_semantic_fingerprint_ignores_non_semantic_metadata(self):
         expected = _record()["target_delta"]
