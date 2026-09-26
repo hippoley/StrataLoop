@@ -66,9 +66,18 @@ class ImprovementProposal:
     reversible: bool = True
     details: Mapping[str, str] = field(default_factory=dict)
 
+    def feasible(self, budget: ResourceBudget) -> bool:
+        return (
+            self.context_tokens <= budget.max_context_tokens
+            and self.latency_ms <= budget.max_latency_ms
+            and self.adaptation_cost_usd <= budget.max_adaptation_cost_usd
+        )
+
     def utility(self, budget: ResourceBudget) -> float:
+        if not self.feasible(budget):
+            return float("-inf")
         token_pressure = self.context_tokens / max(budget.max_context_tokens, 1)
-        latency_pressure = self.latency_ms / max(budget.max_latency_ms, 1.0)
+        latency_pressure = max(self.latency_ms, 0.0) / max(budget.max_latency_ms, 1.0)
         cost_pressure = self.adaptation_cost_usd / max(budget.max_adaptation_cost_usd, 0.01)
         rollback_bonus = 0.05 if self.reversible else -0.15
         return (

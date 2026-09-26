@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from .models import FailureEpisode, ImprovementKind, ResourceBudget
+from collections.abc import Iterable
+
+from .models import FailureEpisode, ImprovementKind, ImprovementProposal, ResourceBudget
 
 
 class LearningRouter:
-    """Transparent baseline router.
+    """Transparent baseline router plus evidence-based proposal selection.
 
-    This is intentionally a rule baseline, not an LLM pretending to be a
-    meta-learner. The project should earn the right to replace these rules with
-    a learned policy only after enough real improvement decisions exist.
+    ``choose`` is a pre-evaluation heuristic. ``select`` is the preferred path
+    once real candidate measurements exist: it compares feasible proposals
+    under the same resource budget and chooses the highest measured utility.
     """
 
     def choose(self, failure: FailureEpisode, budget: ResourceBudget) -> ImprovementKind:
@@ -22,6 +24,10 @@ class LearningRouter:
         if failure.risk >= 0.8:
             return ImprovementKind.CODE
 
+        if failure.recurrence >= 0.75 and failure.evidence_count >= 100:
+            if budget.max_adaptation_cost_usd >= 5:
+                return ImprovementKind.WEIGHTS
+
         if failure.recurrence < 0.2 or failure.evidence_count < 3:
             return ImprovementKind.MEMORY
 
@@ -31,8 +37,14 @@ class LearningRouter:
         if failure.reversibility >= 0.7 and failure.recurrence >= 0.4:
             return ImprovementKind.SKILL
 
-        if failure.recurrence >= 0.75 and failure.evidence_count >= 100:
-            if budget.max_adaptation_cost_usd >= 5:
-                return ImprovementKind.WEIGHTS
-
         return ImprovementKind.CODE
+
+    def select(
+        self,
+        proposals: Iterable[ImprovementProposal],
+        budget: ResourceBudget,
+    ) -> ImprovementProposal:
+        feasible = [proposal for proposal in proposals if proposal.feasible(budget)]
+        if not feasible:
+            raise ValueError("no feasible improvement proposal for the current budget")
+        return max(feasible, key=lambda proposal: proposal.utility(budget))
