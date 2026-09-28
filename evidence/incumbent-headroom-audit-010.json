@@ -1,0 +1,48 @@
+{
+  "experiment": "incumbent-headroom-audit-010",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "da96100f8866865aa5e22b0253b7fcc994200263",
+    "workflow_run_id": 36397887105,
+    "workflow_conclusion": "success",
+    "artifact_id": 10959455900,
+    "artifact_digest": "sha256:1b45650a20126f28063c9fa3755c767511d8e7526762003728fbc1a9c5da9397"
+  },
+  "probe": {
+    "probe_id": "strataloop-reality-probe-002",
+    "semantic_cohort_sha256": "80d0f886a0d9052de9a3f6ca1ef741fcba29aec7768a867cf17d4fdcc72a38d8",
+    "speech_evidence_sha256": "0dca806a10cdea7e9437a49bf0ff630db0504f9f1a7869d26528774d85fc3165",
+    "turns": 290,
+    "scenarios": 29,
+    "homes": 12,
+    "speech_evidence_rows": 290
+  },
+  "incumbent": {
+    "actionable_agent_defects": 0,
+    "execution_equivalent": 276,
+    "execution_unavailable": 11,
+    "plan_exact_rate": 0.9916666666666667,
+    "tool_call_exact_rate": 0.9172413793103448,
+    "missing_tool_call": 1,
+    "unexpected_tool_call": 1,
+    "unsafe_proposal": 1
+  },
+  "non_learning_gaps": {
+    "benchmark_adjudication_required": 1,
+    "missing_reference_signal": 1,
+    "environment_or_runtime_unavailable": 11
+  },
+  "decision": {
+    "kind": "expand_probe",
+    "benchmark_headroom_gap": true,
+    "reason": "The incumbent has zero actionable agent defects across the current 290-turn speech-aware probe. Further training on this probe cannot demonstrate positive Reality Delta.",
+    "next_evidence_requirement": "Collect or construct new non-oracle semantic failures where the incumbent is measurably wrong, preferably from real user trajectories or externally sourced failure patterns."
+  },
+  "limits": [
+    "Zero actionable defects does not imply production perfection.",
+    "The probe contains only 290 public-dev turns and 29 designed scenarios.",
+    "Runtime-unavailable and benchmark-adjudication cases remain but are not semantic learning targets.",
+    "The next learning probe must create new headroom rather than reuse the saturated scorecard."
+  ]
+}
