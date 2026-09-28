@@ -23,6 +23,7 @@ class LearningCurvePoint:
     dev_loss: float | None
     incumbent_score: float
     shadow_score: float
+    input_protocol: str = "unspecified"
 
     def __post_init__(self) -> None:
         if self.train_examples < 1:
@@ -113,6 +114,13 @@ class LearningFamilyBudgetGate:
         families = {point.family for point in ordered}
         if len(families) != 1:
             raise ValueError("all learning-curve points must belong to one family")
+
+        protocols = {point.input_protocol for point in ordered}
+        if len(protocols) != 1:
+            raise ValueError(
+                "learning-curve points use different visible-input "
+                "materialization protocols"
+            )
 
         before = ordered[0]
         after = ordered[-1]
