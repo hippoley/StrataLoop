@@ -23,13 +23,6 @@
       "decision": "do_not_scale_backbone"
     },
     {
-      "family": "needle_inspired_v1_action_weighted_requestir",
-      "candidate_id": "needle-action-weighted-6719e353",
-      "shadow_execution_equivalent_rate": 0.5384615384615384,
-      "relative_gain": -0.3755169561621175,
-      "decision": "objective_change_insufficient"
-    },
-    {
       "family": "typed_action_v0",
       "candidate_id": "typed-action-5f021ba6",
       "shadow_execution_equivalent_rate": 0.7849462365591398,
@@ -51,8 +44,17 @@
   ],
   "conclusion": {
     "winner": "typed_action_v0",
-    "finding": "Changing the learned representation produced a ~25.8 percentage-point shadow lift over full-RequestIR Needle on the identical cohort, while action-weighting alone produced only ~1.16 points.",
-    "next_hypothesis": "Expand the typed learned surface to cover multi-frame/context/program structure without returning to byte-level full-JSON autoregressive generation.",
+    "finding": "Typed-action v0 is the current comparable learned-family leader on the exact c98a cohort. Action-weighted Needle is excluded from strict ranking until Probe 006b completes on the identical cohort.",
+    "next_hypothesis": "Run action-weighted Needle on the exact c98a cohort, then compare it with typed-action v0 and typed-action v1.",
     "production_promoted": false
-  }
+  },
+  "excluded_noncomparable": [
+    {
+      "experiment": "strataloop-action-weighted-006",
+      "reason": "cohort_sha256 differs because speech-evidence materialization changed the heldout input bytes",
+      "observed_cohort_sha256": "a1ef2d0a27986f5ff1ca6a9a68411c32661cb0be3ea392d0d97a79f951e8d4d1",
+      "required_cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+      "rerun": "strataloop-action-weighted-006b"
+    }
+  ]
 }
