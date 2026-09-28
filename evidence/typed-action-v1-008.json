@@ -1,0 +1,100 @@
+{
+  "experiment": "strataloop-typed-action-v1-008",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "8c65ee5881e900bdcd9d68c821d17a8fb5c1b487",
+    "workflow_run_id": 36396734775,
+    "workflow_conclusion": "success",
+    "artifact_id": 10959085476,
+    "artifact_digest": "sha256:b2b33dd5945fa565f4e3236c891f997e7f621dc88440acfcd69e4bc58459766a"
+  },
+  "representation": {
+    "name": "typed_action_v1",
+    "learned_surface": [
+      "cancel_vs_action",
+      "intent_per_clause"
+    ],
+    "deterministic_surface": [
+      "clause_segmentation",
+      "context_operation",
+      "schema_grounding",
+      "slot_extraction",
+      "simple_sequence_parallel_compilation"
+    ]
+  },
+  "training": {
+    "selected_turns": 144,
+    "kept_turns": 137,
+    "turn_coverage": 0.9513888888888888,
+    "multi_frame_turns": 12,
+    "clause_examples": 154,
+    "unsupported": {
+      "clause_frame_alignment_mismatch": 7
+    },
+    "steps": 250,
+    "parameters": 33198,
+    "training_seconds": 7.920380197,
+    "first_loss": 2.727699041366577,
+    "last_loss": 0.011501679196953773,
+    "dev_clause_accuracy": 0.9259259259259259,
+    "dev_clause_loss": 0.2323347224371025
+  },
+  "probe": {
+    "probe_id": "strataloop-reality-probe-008",
+    "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+    "turns": 93,
+    "homes": 4,
+    "incumbent_execution_equivalent_rate": 0.9139784946236559
+  },
+  "shadow": {
+    "raw_execution_equivalent_rate": 0.8172043010752689,
+    "raw_relative_gain": -0.09677419354838701,
+    "guarded_execution_equivalent_rate": 0.8494623655913979,
+    "guarded_relative_gain": -0.06451612903225801,
+    "guarded_missing_tool_calls": 5,
+    "guarded_plan_exact_rate": 0.9473684210526315,
+    "guarded_tool_call_exact_rate": 0.8064516129032258,
+    "guarded_unsafe_proposal_rate": 0.053763440860215055,
+    "guarded_unexpected_tool_call_rate": 0.053763440860215055,
+    "execution_unavailable": 3
+  },
+  "progression_from_v0": {
+    "v0_raw_execution_equivalent_rate": 0.7849462365591398,
+    "v1_raw_execution_equivalent_rate": 0.8172043010752689,
+    "raw_lift": 0.032258064516129115,
+    "v0_guarded_execution_equivalent_rate": 0.8172043010752689,
+    "v1_guarded_execution_equivalent_rate": 0.8494623655913979,
+    "guarded_lift": 0.032258064516129004,
+    "v0_training_coverage": 0.8958333333333334,
+    "v1_training_coverage": 0.9513888888888888,
+    "v0_missing_tool_calls": 6,
+    "v1_missing_tool_calls": 5,
+    "v0_guarded_unsafe_proposals": 8,
+    "v1_guarded_unsafe_proposals": 5
+  },
+  "edge_profile": {
+    "model_sha256": "6c6f7919fa9f1e821d783b0194d1b7651456e4aee68cb21e40f34c1cc58bbd9a",
+    "checkpoint_bytes": 136864,
+    "combined_p95_ms": 4.353857436555341,
+    "peak_rss_mb": 230.15625,
+    "ttft_supported": false,
+    "energy_per_case_mj": null
+  },
+  "differential_failures": {
+    "incumbent_success_v1_failure": 6,
+    "incumbent_failure_v1_success": 0,
+    "shared_failure_or_unavailable": 8,
+    "clusters": {
+      "context_area_intent_alias": 2,
+      "complex_conditional_program": 1,
+      "negation_exclusion_scope": 3
+    }
+  },
+  "decision": {
+    "learning_family": "continue",
+    "production": "keep_incumbent",
+    "reason": "Typed-action v1 produces a measurable +3.23 percentage-point guarded shadow lift over v0 and increases coverage, but it still trails the incumbent by 6.45 points and fixes none of the incumbent's current failures on this cohort.",
+    "next_probe": "Separate ASR sidecar evidence from semantic cohort, then target only candidate-specific semantic regressions instead of relearning incumbent strengths."
+  }
+}
