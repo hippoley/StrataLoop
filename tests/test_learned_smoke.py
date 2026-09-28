@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from strataloop.adapters.learned_smoke import LearnedSmokeEvidence
-from strataloop.models import ImprovementKind
+from strataloop.arena import ArenaDecisionKind
+from strataloop.models import ImprovementKind, ResourceBudget
 
 
 class LearnedSmokeEvidenceTests(unittest.TestCase):
@@ -113,6 +114,18 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
             )
             self.assertEqual(contender.proposal.latency_ms, 24.0)
             self.assertEqual(contender.proposal.runtime_ram_mb, 88.0)
+
+            decision = evidence.arena_decision(
+                ResourceBudget(
+                    max_latency_ms=100,
+                    max_ram_mb=256,
+                    max_adaptation_cost_usd=2,
+                )
+            )
+            self.assertEqual(
+                decision.kind,
+                ArenaDecisionKind.SELECT_CANDIDATE,
+            )
 
             receipt = evidence.reality_receipt()
             self.assertTrue(receipt.comparable)
