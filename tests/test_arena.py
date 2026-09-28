@@ -1,6 +1,6 @@
 import unittest
 
-from strataloop.arena import ArenaContender, FamilyArena
+from strataloop.arena import ArenaContender, ArenaDecisionKind, FamilyArena
 from strataloop.models import (
     AdaptationBudget,
     ImprovementKind,
@@ -175,6 +175,76 @@ class ArenaTests(unittest.TestCase):
         self.assertEqual(
             tuple(c.contender_id for c in selection.rejected_infeasible),
             ("cloud",),
+        )
+
+
+    def test_decide_keeps_incumbent_when_best_candidate_regresses(self):
+        worse = ArenaContender(
+            "weights-bad",
+            "nluslot.schema_copy_v1",
+            ImprovementProposal(
+                ImprovementKind.WEIGHTS,
+                "tiny student regresses validation",
+                "semantic_policy",
+                -0.03,
+                latency_ms=10,
+                runtime_ram_mb=20,
+            ),
+            "validation",
+        )
+        decision = FamilyArena().decide((worse,), self.budget)
+        self.assertEqual(
+            decision.kind,
+            ArenaDecisionKind.KEEP_INCUMBENT,
+        )
+        self.assertIsNone(decision.selection)
+        self.assertFalse(decision.changed)
+
+    def test_decide_keeps_incumbent_when_positive_gain_has_negative_net_utility(self):
+        costly = ArenaContender(
+            "weights-costly",
+            "external.weights",
+            ImprovementProposal(
+                ImprovementKind.WEIGHTS,
+                "tiny quality gain at extreme runtime cost",
+                "semantic_policy",
+                0.01,
+                latency_ms=49,
+                runtime_ram_mb=0,
+                adaptation_cost_usd=19.5,
+                regression_risk=0.9,
+            ),
+            "validation",
+        )
+        decision = FamilyArena().decide((costly,), self.budget)
+        self.assertEqual(
+            decision.kind,
+            ArenaDecisionKind.KEEP_INCUMBENT,
+        )
+
+    def test_decide_selects_candidate_only_when_it_beats_status_quo(self):
+        better = ArenaContender(
+            "skill-good",
+            "local.skill",
+            ImprovementProposal(
+                ImprovementKind.SKILL,
+                "measured improvement",
+                "semantic_policy",
+                0.20,
+                latency_ms=2,
+                adaptation_cost_usd=0.1,
+            ),
+            "validation",
+        )
+        decision = FamilyArena().decide((better,), self.budget)
+        self.assertEqual(
+            decision.kind,
+            ArenaDecisionKind.SELECT_CANDIDATE,
+        )
+        self.assertTrue(decision.changed)
+        self.assertEqual(
+            decision.selection.winner.contender_id,
+            "skill-good",
         )
 
     def test_finalize_requires_receipt_for_frozen_winner(self):
