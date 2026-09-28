@@ -105,6 +105,65 @@ class RealLearnedSmoke003Tests(unittest.TestCase):
         )
         self.assertFalse(data["arena"]["production_promoted"])
 
+
+    def test_raw_weight_shadow_loses_before_authority_promotion(self):
+        data = self.data
+        self.assertEqual(data["authority_gate"]["unreachable_by_shape"], 96)
+        self.assertEqual(data["authority_gate"]["reachable_by_shape"], 0)
+        self.assertAlmostEqual(
+            data["shadow"]["execution_equivalent_rate"],
+            0.5416666666666666,
+        )
+        self.assertAlmostEqual(
+            data["shadow"]["execution_equivalent_delta_vs_incumbent"],
+            -1 / 3,
+        )
+
+        shadow = ArenaContender(
+            contender_id=f'shadow:weights:{data["candidate"]["candidate_id"]}',
+            provider="nluslot.schema_copy_v1",
+            proposal=ImprovementProposal(
+                kind=ImprovementKind.WEIGHTS,
+                hypothesis="raw neural shadow must beat incumbent before authority",
+                target_component="semantic_policy",
+                expected_quality_gain=float(
+                    data["shadow"]["execution_equivalent_delta_vs_incumbent"]
+                ),
+                latency_ms=float(data["edge_profile"]["combined_p95_ms"]),
+                runtime_ram_mb=float(data["edge_profile"]["peak_rss_mb"]),
+                adaptation_wall_time_s=float(
+                    data["candidate"]["training_seconds"]
+                ),
+                reversible=True,
+            ),
+            selection_split="validation",
+        )
+        decision = FamilyArena().decide(
+            (shadow,),
+            LearningBudget(
+                runtime=RuntimeBudget(
+                    max_latency_ms=250.0,
+                    max_ram_mb=512.0,
+                ),
+                adaptation=AdaptationBudget(
+                    max_cost_usd=1.0,
+                    max_wall_time_s=60.0,
+                ),
+            ),
+        )
+        self.assertEqual(
+            decision.kind,
+            ArenaDecisionKind.KEEP_INCUMBENT,
+        )
+        self.assertEqual(
+            data["arena"]["shadow_candidate_decision"],
+            decision.kind.value,
+        )
+        self.assertEqual(
+            data["arena"]["authority_action"],
+            "do_not_relax_gate_for_current_candidate",
+        )
+
     def test_file_level_change_is_not_promoted_as_model_improvement(self):
         data = self.data
         self.assertNotEqual(
@@ -113,7 +172,7 @@ class RealLearnedSmoke003Tests(unittest.TestCase):
         )
         self.assertEqual(
             data["metrics"]["baseline"],
-            data["metrics"]["candidate"],
+            data["metrics"]["candidate_after_production_gate"],
         )
         self.assertEqual(
             data["metrics"]["execution_equivalent_gain"],
