@@ -13,6 +13,12 @@ from .evidence import (
     RealityChange,
     RealityDeltaReceipt,
 )
+from .learning_curve import (
+    LearningCurveAssessment,
+    LearningCurvePoint,
+    LearningFamilyBudgetGate,
+    LearningFamilyDecision,
+)
 from .models import (
     AdaptationBudget,
     FailureEpisode,
@@ -47,6 +53,10 @@ __all__ = [
     "MetricGate",
     "NonComparableEvidenceError",
     "LearningBudget",
+    "LearningFamilyDecision",
+    "LearningFamilyBudgetGate",
+    "LearningCurvePoint",
+    "LearningCurveAssessment",
     "ProbeDiagnosis",
     "ProbeSnapshot",
     "ProbeStage",
