@@ -58,7 +58,7 @@ class RealLearnedSmoke003Tests(unittest.TestCase):
                 ),
                 target_component="semantic_policy",
                 expected_quality_gain=float(
-                    data["metrics"]["execution_equivalent_gain"]
+                    data["metrics"]["selected_system_execution_equivalent_gain"]
                 ),
                 latency_ms=float(
                     data["edge_profile"]["combined_p95_ms"]
@@ -175,7 +175,7 @@ class RealLearnedSmoke003Tests(unittest.TestCase):
             data["metrics"]["candidate_after_production_gate"],
         )
         self.assertEqual(
-            data["metrics"]["execution_equivalent_gain"],
+            data["metrics"]["selected_system_execution_equivalent_gain"],
             0.0,
         )
 
