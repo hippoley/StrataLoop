@@ -53,6 +53,20 @@ class RealityRouterTests(unittest.TestCase):
         )
         self.assertEqual(decision.primary, RealityAction.FIX_ADAPTER)
 
+
+    def test_degenerate_learning_signal_expands_probe_before_training(self):
+        decision = self.router.decide(
+            ProbeDiagnosis(
+                "streaming-commit-signal-audit",
+                456,
+                home_count=12,
+                semantic_failures=5,
+                learning_signal_gaps=1,
+            )
+        )
+        self.assertEqual(decision.primary, RealityAction.EXPAND_PROBE)
+        self.assertFalse(decision.should_learn)
+
     def test_only_residual_semantic_failures_enter_learning_router(self):
         decision = self.router.decide(
             ProbeDiagnosis(
