@@ -29,6 +29,7 @@ class LearnedCandidateManifest:
     probe_id: str | None
     cohort_sha256: str | None
     evaluator_revision: str | None
+    probe_runtime_revision: str | None
     prediction_sha256s: tuple[str, ...]
     training_report: Mapping[str, Any] | None = None
 
@@ -39,7 +40,10 @@ class LearnedCandidateManifest:
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> "LearnedCandidateManifest":
-        if raw.get("manifest_version") != "nluslot.learned_candidate.v1":
+        if raw.get("manifest_version") not in {
+            "nluslot.learned_candidate.v1",
+            "nluslot.learned_candidate.v2",
+        }:
             raise LearnedCandidateEvidenceError(
                 "unsupported learned-candidate manifest version"
             )
@@ -75,6 +79,11 @@ class LearnedCandidateManifest:
                 if raw.get("evaluator_revision") is not None
                 else None
             ),
+            probe_runtime_revision=(
+                str(raw["probe_runtime_revision"])
+                if raw.get("probe_runtime_revision") is not None
+                else None
+            ),
             prediction_sha256s=prediction_sha256s,
             training_report=(
                 raw.get("training_report")
@@ -91,6 +100,7 @@ class LearnedPolicyMeasurement:
     probe_id: str
     data_sha256: str
     evaluator_revision: str
+    runtime_revision: str
     predictions_sha256: str
     sample_count: int
     metric: str
@@ -136,6 +146,13 @@ def validate_measurement_binding(
             "manifest evaluator revision does not match measurement"
         )
     if (
+        manifest.probe_runtime_revision is not None
+        and manifest.probe_runtime_revision != measurement.runtime_revision
+    ):
+        raise LearnedCandidateEvidenceError(
+            "manifest probe runtime revision does not match measurement"
+        )
+    if (
         manifest.prediction_sha256s
         and measurement.predictions_sha256 not in manifest.prediction_sha256s
     ):
@@ -177,7 +194,8 @@ def learned_policy_contender(
             "architecture": manifest.architecture,
             "model_sha256": manifest.model_sha256,
             "model_bytes": str(manifest.model_bytes),
-            "source_revision": manifest.source_revision,
+            "training_source_revision": manifest.source_revision,
+            "probe_runtime_revision": measurement.runtime_revision,
             "probe_id": measurement.probe_id,
             "selection_metric": measurement.metric,
             "predictions_sha256": measurement.predictions_sha256,
@@ -198,9 +216,19 @@ def model_weight_reality_receipt(
     candidate: ProbeSnapshot,
     manifest: LearnedCandidateManifest,
 ) -> RealityDeltaReceipt:
-    if candidate.source_revision != manifest.source_revision:
+    expected_runtime_revision = manifest.probe_runtime_revision
+    if expected_runtime_revision is None:
         raise LearnedCandidateEvidenceError(
-            "candidate snapshot revision does not match checkpoint manifest"
+            "model-weight claims require a probe_runtime_revision-bound manifest"
+        )
+    if baseline.source_revision != candidate.source_revision:
+        raise LearnedCandidateEvidenceError(
+            "runtime revision changed between baseline and candidate; "
+            "cannot attribute the delta to model weights alone"
+        )
+    if candidate.source_revision != expected_runtime_revision:
+        raise LearnedCandidateEvidenceError(
+            "candidate snapshot runtime revision does not match checkpoint manifest"
         )
     if (
         manifest.prediction_sha256s
@@ -221,11 +249,13 @@ def model_weight_reality_receipt(
                     f"checkpoint changed to {manifest.candidate_id} "
                     f"({manifest.model_sha256[:12]})"
                 ),
-                before_revision=baseline.source_revision,
-                after_revision=manifest.source_revision,
+                before_revision=None,
+                after_revision=manifest.model_sha256,
                 evidence=(
                     f"model_sha256={manifest.model_sha256}",
                     f"candidate_id={manifest.candidate_id}",
+                    f"training_source_revision={manifest.source_revision}",
+                    f"probe_runtime_revision={expected_runtime_revision}",
                 ),
             ),
         ),
