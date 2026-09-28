@@ -13,8 +13,9 @@ from .learned_candidate import (
     learned_policy_contender,
     model_weight_reality_receipt,
 )
-from ..arena import ArenaContender
+from ..arena import ArenaContender, ArenaDecision, FamilyArena
 from ..evidence import ProbeSnapshot, RealityDeltaReceipt
+from ..models import Budget
 
 
 def _load(path: str | Path) -> Mapping[str, Any]:
@@ -162,6 +163,10 @@ class LearnedSmokeEvidence:
             self.manifest,
             self.measurement(),
         )
+
+    def arena_decision(self, budget: Budget) -> ArenaDecision:
+        """Compare the measured weight candidate against leaving the incumbent unchanged."""
+        return FamilyArena().decide((self.contender(),), budget)
 
     def reality_receipt(self) -> RealityDeltaReceipt:
         metrics = {
