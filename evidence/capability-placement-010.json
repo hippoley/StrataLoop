@@ -1,0 +1,109 @@
+{
+  "experiment": "strataloop-capability-placement-010",
+  "status": "complete",
+  "cohort": {
+    "description": "typed_action_v0 scope frozen before training",
+    "turns": 84,
+    "sha256": "43c985edc1f2ed32b5d3ca659103b7c80d1ebeac5fa0d0f21e77848ed17ad616"
+  },
+  "cross_family_shadow": [
+    {
+      "family": "schema_copy_v1_uniform",
+      "shadow_execution_equivalent": 46,
+      "shadow_execution_equivalent_rate": 0.5476190476190477,
+      "missing_tool_calls": 38,
+      "measured_p95_ms": 61.887579286001106,
+      "peak_rss_mb": 310.953125,
+      "checkpoint_bytes": 144243
+    },
+    {
+      "family": "needle_inspired_v1_uniform",
+      "shadow_execution_equivalent": 46,
+      "shadow_execution_equivalent_rate": 0.5476190476190477,
+      "missing_tool_calls": 38,
+      "measured_p95_ms": 61.48028781075006,
+      "peak_rss_mb": 282.8046875,
+      "checkpoint_bytes": 440134
+    },
+    {
+      "family": "needle_inspired_v1_action_weighted",
+      "shadow_execution_equivalent": 46,
+      "shadow_execution_equivalent_rate": 0.5476190476190477,
+      "missing_tool_calls": 38,
+      "measured_p95_ms": 57.452963733333775,
+      "peak_rss_mb": 287.9375,
+      "checkpoint_bytes": 440134
+    },
+    {
+      "family": "typed_action_v0_raw",
+      "shadow_execution_equivalent": 73,
+      "shadow_execution_equivalent_rate": 0.8690476190476191,
+      "missing_tool_calls": 0,
+      "measured_p95_ms": 3.146068833330891,
+      "peak_rss_mb": 229.66015625,
+      "checkpoint_bytes": 136864
+    },
+    {
+      "family": "typed_action_v0_guarded",
+      "shadow_execution_equivalent": 76,
+      "shadow_execution_equivalent_rate": 0.9047619047619048,
+      "missing_tool_calls": 0,
+      "measured_p95_ms": 3.146068833330891,
+      "peak_rss_mb": 229.66015625,
+      "checkpoint_bytes": 136864
+    }
+  ],
+  "incumbent": {
+    "execution_equivalent": 76,
+    "execution_equivalent_rate": 0.9047619047619048,
+    "tool_call_exact": 72,
+    "tool_call_exact_rate": 0.8571428571428571,
+    "unsafe_proposal": 5,
+    "unexpected_tool_call": 5
+  },
+  "diagnosis": {
+    "full_json_representation_shortcut": true,
+    "evidence": [
+      "Copy uniform produced empty frames on the evaluated cohort",
+      "Needle uniform produced empty frames on the evaluated cohort",
+      "Needle action-weighted still produced empty frames",
+      "Changing backbone and token loss did not escape the same behavioral plateau",
+      "Changing the learned surface to typed intent/cancel removed missing-tool-call collapse"
+    ],
+    "preferred_learning_surface": "typed_action_v0",
+    "preferred_capability_placement": {
+      "weights": [
+        "cancel_vs_action",
+        "intent"
+      ],
+      "deterministic_runtime": [
+        "schema grounding",
+        "slot/value extraction",
+        "RequestIR compilation",
+        "speech uncertainty guard",
+        "safety guard"
+      ]
+    }
+  },
+  "decision": {
+    "learning_family": "typed_action_v0",
+    "production_authority": "keep_incumbent",
+    "reason": "Typed+guard reaches validation parity but does not produce a positive quality gain over the incumbent, and still carries neural runtime cost. It becomes the preferred learned representation, not an automatic production replacement.",
+    "next_learning_hypothesis": "residual_learning_from_independent_corrections",
+    "why_not_more_distillation": "Teacher distillation can reproduce the incumbent but supplies no independent signal for correcting the incumbent's own errors."
+  },
+  "provenance": {
+    "copy_run": 36377416802,
+    "needle_run": 36389505121,
+    "needle_action_weighted_run": 36390065299,
+    "typed_training_run": 36391914586,
+    "typed_current_master_replay_run": 36392922573,
+    "typed_checkpoint_sha256": "7e3c639f4c285833bcbe363f7f211158ebbb21058999394bf0aa8b6f4b6d5b11"
+  },
+  "limits": [
+    "Copy/Needle scores are projections of their already-generated predictions onto the typed scope that had been frozen before typed training; no candidate was selected using these 84 outcomes.",
+    "Typed parity is validation evidence, not independent production held-out evidence.",
+    "typed_action_v0 intentionally excludes multi-frame and explicit program semantics.",
+    "Peak RSS includes the Python/Torch process on GitHub-hosted CPU runners and is not target-appliance RAM."
+  ]
+}
