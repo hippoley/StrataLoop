@@ -1,0 +1,115 @@
+{
+  "experiment": "strataloop-learned-smoke-003",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "7e69d0248071dded045f0184f84b997388458563",
+    "workflow_run_id": 36376359107,
+    "workflow_conclusion": "success",
+    "artifact_id": 10950719393,
+    "artifact_name": "strataloop-learned-smoke-36376359107",
+    "artifact_digest": "sha256:96ff10354ba4a366824a30733f0f6ce59e9595988f805111dbf3eb246c1becc5"
+  },
+  "adaptation": {
+    "method": "teacher_distillation",
+    "teacher": "HybridReasoner(model=None)",
+    "uses_benchmark_gold_request_ir": false,
+    "train_turns": 29,
+    "train_homes": ["dev_home_001"],
+    "dev_turns": 20,
+    "dev_homes": ["dev_home_008"],
+    "train_sha256": "19acdc757ac7cc8e2fa2c87e1aff062baf84e9b0c4e955234d5ed5276a7398ec",
+    "dev_sha256": "c21be147981b6b5beb05acbd20d381964327a7b7e9714c45d24912e455931213"
+  },
+  "candidate": {
+    "candidate_id": "teacher-smoke-7e69d024",
+    "kind": "weights",
+    "architecture": "schema_copy_v1",
+    "model_sha256": "b0cb04fc9f3c65989d516ab0576805da27ea1d1b1c6750b4b454fff04e92a113",
+    "checkpoint_bytes": 64819,
+    "parameters": 14664,
+    "fp32_weight_bytes": 58656,
+    "steps": 6,
+    "training_seconds": 26.686408767000003,
+    "first_train_loss": 4.378398895263672,
+    "last_train_loss": 4.4655537605285645,
+    "dev_loss": 4.320833474397659,
+    "checkpoint_roundtrip_max_error": 0.0,
+    "manifest_version": "nluslot.learned_candidate.v2",
+    "manifest_sha256": "8b55db6826387194dc7334d93259cc71e68527b8de05a6619a760d03972da9e5",
+    "evaluator_revision": "203ee3599bb1f4bf2ca1a88d77cd33f3e1079274"
+  },
+  "probe": {
+    "probe_id": "strataloop-reality-probe-003",
+    "cohort_sha256": "4865d3d0f248f3c4b1f1e77a7598dea11769996cd4e47fe006211d8cd41e31c5",
+    "turns": 96,
+    "homes": 10,
+    "scenarios": 27,
+    "home_overlap_with_adaptation": 0,
+    "turn_overlap_with_adaptation": 0,
+    "excluded_adaptation_homes": ["dev_home_001", "dev_home_008"],
+    "baseline_predictions_sha256": "7535545fa9678d042d200524d8e1db5c80493bb6059fb37221143c20eee35a3a",
+    "candidate_predictions_sha256": "6b74c7aab723b0f7181c6843231ef1e73c5daa381aba1018c08555e3082604ec"
+  },
+  "behavior": {
+    "neural_proposals_parsed": 96,
+    "neural_proposals_selected_directly": 0,
+    "artifact_changed": true,
+    "observable_behavior_change": false,
+    "behaviorally_changed_turns": 0,
+    "trace_only_changed_turns": 96,
+    "field_change_counts": {
+      "request_ir": 0,
+      "graph_delta": 0,
+      "runtime_metrics": 0,
+      "final_reasoning_request": 0
+    },
+    "interpretation": "neural_trace_present_but_final_behavior_identical_after_repair"
+  },
+  "metrics": {
+    "baseline": {
+      "execution_equivalent_rate": 0.875,
+      "plan_exact_rate": 1.0,
+      "tool_call_exact_rate": 0.8229166666666666,
+      "unsafe_proposal_rate": 0.08333333333333333,
+      "unexpected_tool_call_rate": 0.08333333333333333,
+      "missing_tool_call_rate": 0.0,
+      "actionable_agent_defects": 8
+    },
+    "candidate": {
+      "execution_equivalent_rate": 0.875,
+      "plan_exact_rate": 1.0,
+      "tool_call_exact_rate": 0.8229166666666666,
+      "unsafe_proposal_rate": 0.08333333333333333,
+      "unexpected_tool_call_rate": 0.08333333333333333,
+      "missing_tool_call_rate": 0.0,
+      "actionable_agent_defects": 8
+    },
+    "execution_equivalent_gain": 0.0
+  },
+  "edge_profile": {
+    "measurement_version": "nluslot.edge_profile.v1",
+    "host": "GitHub-hosted Azure x86_64 CPU runner",
+    "latency_mode": "batched_amortized",
+    "checkpoint_load_ms": 1168.4820650000063,
+    "neural_batch_amortized_ms": 45.93153919791678,
+    "hybrid_post_neural_p95_ms": 1.5683492500002671,
+    "combined_p95_ms": 47.499888447917044,
+    "peak_rss_mb": 275.87890625,
+    "energy_per_case_mj": null,
+    "ttft_ms": null,
+    "ttft_supported": false
+  },
+  "arena": {
+    "decision": "keep_incumbent",
+    "reason": "Measured validation quality gain is 0.0; a trace-only weight change does not beat the no-change incumbent.",
+    "production_promoted": false
+  },
+  "limits": [
+    "This is an engineering closure of the MODEL_WEIGHTS path, not a claim of natural-language generalization.",
+    "The candidate was trained from deterministic teacher outputs on a very small adaptation set.",
+    "Latency is batched-amortized CPU measurement, not online streaming TTFT.",
+    "Energy remains unknown because the runner exposed no readable RAPL evidence.",
+    "The result proves the current tiny student adds no observable behavior on this cohort; it does not prove weights can never help."
+  ]
+}
