@@ -41,6 +41,15 @@ class LearnedSmokeEvidence:
     neural_selected: int
     behaviorally_changed_turn_count: int
     trace_only_changed_turn_count: int
+    shadow_execution_equivalent_rate: float | None
+    shadow_tool_call_exact_rate: float | None
+    shadow_unsafe_proposal_rate: float | None
+    shadow_unexpected_tool_call_rate: float | None
+    gate_parsed: int
+    gate_reachable: int
+    gate_unreachable: int
+    gate_assessment: str
+    shadow_assessment: str
     interpretation: str
     manifest: LearnedCandidateManifest
     edge_profile: EdgeRuntimeProfile
@@ -134,6 +143,31 @@ class LearnedSmokeEvidence:
             trace_only_changed_turn_count=int(
                 weight_observation.get("trace_only_changed_turn_count") or 0
             ),
+            shadow_execution_equivalent_rate=(
+                float((weight_observation.get("shadow") or {})["execution_equivalent_rate"])
+                if (weight_observation.get("shadow") or {}).get("execution_equivalent_rate") is not None
+                else None
+            ),
+            shadow_tool_call_exact_rate=(
+                float((weight_observation.get("shadow") or {})["tool_call_exact_rate"])
+                if (weight_observation.get("shadow") or {}).get("tool_call_exact_rate") is not None
+                else None
+            ),
+            shadow_unsafe_proposal_rate=(
+                float((weight_observation.get("shadow") or {})["unsafe_proposal_rate"])
+                if (weight_observation.get("shadow") or {}).get("unsafe_proposal_rate") is not None
+                else None
+            ),
+            shadow_unexpected_tool_call_rate=(
+                float((weight_observation.get("shadow") or {})["unexpected_tool_call_rate"])
+                if (weight_observation.get("shadow") or {}).get("unexpected_tool_call_rate") is not None
+                else None
+            ),
+            gate_parsed=int((weight_observation.get("gate") or {}).get("parsed") or 0),
+            gate_reachable=int((weight_observation.get("gate") or {}).get("reachable_by_shape") or 0),
+            gate_unreachable=int((weight_observation.get("gate") or {}).get("unreachable_by_shape") or 0),
+            gate_assessment=str(weight_observation.get("gate_assessment") or ""),
+            shadow_assessment=str(weight_observation.get("shadow_assessment") or ""),
             interpretation=str(weight_observation.get("interpretation") or ""),
             manifest=manifest,
             edge_profile=profile,
@@ -148,6 +182,82 @@ class LearnedSmokeEvidence:
         RequestIR, GraphDelta, and runtime outcome remain identical.
         """
         return self.behaviorally_changed_turn_count > 0
+
+    @property
+    def shadow_gain(self) -> float | None:
+        if self.shadow_execution_equivalent_rate is None:
+            return None
+        return (
+            self.shadow_execution_equivalent_rate
+            - self.baseline_execution_equivalent_rate
+        )
+
+    @property
+    def authority_diagnosis(self) -> str:
+        if self.gate_parsed and self.gate_unreachable == self.gate_parsed:
+            if self.shadow_gain is not None and self.shadow_gain > 0:
+                return "authority_gate_blocks_better_shadow_candidate"
+            if self.shadow_gain is not None and self.shadow_gain < 0:
+                return "authority_gate_unreachable_but_current_shadow_is_weaker"
+            return "authority_gate_unreachable_with_no_shadow_gain"
+        if self.gate_unreachable:
+            return "authority_gate_partially_unreachable"
+        return "authority_gate_reachable_or_not_observed"
+
+    def shadow_measurement(self) -> LearnedPolicyMeasurement:
+        """Measure the learned policy itself before production authority gating."""
+        if self.shadow_execution_equivalent_rate is None:
+            raise LearnedCandidateEvidenceError(
+                "learned smoke has no neural shadow execution measurement"
+            )
+        raw = LearnedPolicyMeasurement(
+            probe_id=self.probe_id,
+            data_sha256=self.cohort_sha256,
+            evaluator_revision=self.evaluator_revision,
+            runtime_revision=self.runtime_revision,
+            predictions_sha256=self.candidate_predictions_sha256,
+            sample_count=self.sample_count,
+            metric="shadow_execution_equivalent_rate",
+            baseline_value=self.baseline_execution_equivalent_rate,
+            candidate_value=self.shadow_execution_equivalent_rate,
+            latency_ms=0.0,
+            runtime_ram_mb=0.0,
+            adaptation_cost_usd=0.0,
+            adaptation_gpu_hours=0.0,
+            requires_network=False,
+        )
+        return bind_edge_profile(self.manifest, raw, self.edge_profile)
+
+    def shadow_contender(self) -> ArenaContender:
+        contender = learned_policy_contender(
+            self.manifest,
+            self.shadow_measurement(),
+        )
+        proposal = contender.proposal
+        shadow_details = dict(proposal.details)
+        shadow_details.update(
+            {
+                "authority_stage": "shadow",
+                "gate_assessment": self.gate_assessment,
+                "shadow_assessment": self.shadow_assessment,
+            }
+        )
+        from dataclasses import replace
+        return replace(
+            contender,
+            contender_id=f"shadow:{contender.contender_id}",
+            proposal=replace(
+                proposal,
+                hypothesis=(
+                    f"shadow learned checkpoint {self.manifest.candidate_id} "
+                    "beats incumbent before authority promotion"
+                ),
+                details=shadow_details,
+            ),
+        )
+
+    def shadow_arena_decision(self, budget: Budget) -> ArenaDecision:
+        return FamilyArena().decide((self.shadow_contender(),), budget)
 
     def measurement(self) -> LearnedPolicyMeasurement:
         raw = LearnedPolicyMeasurement(
