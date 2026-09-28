@@ -1,6 +1,6 @@
 {
   "experiment": "strataloop-capability-placement-010",
-  "status": "complete",
+  "status": "superseded_for_asr_sensitive_cross_family_claims",
   "cohort": {
     "description": "typed_action_v0 scope frozen before training",
     "turns": 84,
@@ -90,7 +90,8 @@
     "production_authority": "keep_incumbent",
     "reason": "Typed+guard reaches validation parity but does not produce a positive quality gain over the incumbent, and still carries neural runtime cost. It becomes the preferred learned representation, not an automatic production replacement.",
     "next_learning_hypothesis": "residual_learning_from_independent_corrections",
-    "why_not_more_distillation": "Teacher distillation can reproduce the incumbent but supplies no independent signal for correcting the incumbent's own errors."
+    "why_not_more_distillation": "Teacher distillation can reproduce the incumbent but supplies no independent signal for correcting the incumbent's own errors.",
+    "cross_family_ranking_status": "pending_canonical_rebuild"
   },
   "provenance": {
     "copy_run": 36377416802,
@@ -105,5 +106,7 @@
     "Typed parity is validation evidence, not independent production held-out evidence.",
     "typed_action_v0 intentionally excludes multi-frame and explicit program semantics.",
     "Peak RSS includes the Python/Torch process on GitHub-hosted CPU runners and is not target-appliance RAM."
-  ]
+  ],
+  "superseded_reason": "Copy/Needle/Typed cross-family values were projected from learned workflows that had not materialized Probe 002's inference-visible speech/nbest sidecar. The representation-shortcut diagnosis remains historical evidence, but numeric cross-family ranking must be rebuilt under materialization.v1.",
+  "authoritative_followup": "evidence/typed-action-guarded-009.json"
 }
