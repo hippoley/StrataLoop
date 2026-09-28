@@ -35,9 +35,13 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
                 },
             },
             "weight_path_observation": {
+                "artifact_changed": true,
+                "observable_behavior_change": true,
+                "behaviorally_changed_turn_count": 3,
+                "trace_only_changed_turn_count": 9,
                 "neural_parsed": 12,
                 "neural_selected": 3,
-                "interpretation": "neural_proposals_were_selected_on_heldout_transfer",
+                "interpretation": "neural_proposals_changed_heldout_behavior",
             },
         }
         manifest = {
@@ -133,6 +137,46 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
             self.assertAlmostEqual(
                 receipt.metric_delta("execution_equivalent_rate"),
                 0.01,
+            )
+
+
+    def test_trace_only_artifact_change_is_not_a_weight_effect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            comparison, manifest, profile = self.fixture(root)
+            raw = json.loads(comparison.read_text(encoding="utf-8"))
+            raw["weight_path_observation"].update(
+                {
+                    "artifact_changed": True,
+                    "observable_behavior_change": False,
+                    "behaviorally_changed_turn_count": 0,
+                    "trace_only_changed_turn_count": 96,
+                    "neural_parsed": 96,
+                    "neural_selected": 0,
+                    "interpretation": (
+                        "neural_trace_present_but_final_behavior_identical_after_repair"
+                    ),
+                }
+            )
+            raw["candidate"]["metrics"]["execution_equivalent_rate"] = 0.90
+            comparison.write_text(json.dumps(raw), encoding="utf-8")
+
+            evidence = LearnedSmokeEvidence.from_files(
+                comparison_path=comparison,
+                manifest_path=manifest,
+                edge_profile_path=profile,
+            )
+            self.assertFalse(evidence.observable_weight_effect)
+            decision = evidence.arena_decision(
+                ResourceBudget(
+                    max_latency_ms=100,
+                    max_ram_mb=256,
+                    max_adaptation_cost_usd=2,
+                )
+            )
+            self.assertEqual(
+                decision.kind,
+                ArenaDecisionKind.KEEP_INCUMBENT,
             )
 
     def test_unbound_candidate_prediction_is_rejected(self):
