@@ -134,6 +134,24 @@ class LearningCurveGateTests(unittest.TestCase):
             LearningFamilyDecision.DOUBLE_DOWN,
         )
 
+
+    def test_materialization_protocol_mismatch_blocks_curve_claims(self):
+        canonical = LearningCurvePoint(
+            experiment_id="canonical",
+            family=self.small.family,
+            train_examples=self.large.train_examples,
+            steps=self.large.steps,
+            parameters=self.large.parameters,
+            adaptation_wall_time_s=self.large.adaptation_wall_time_s,
+            train_loss=3.8,
+            dev_loss=3.7,
+            incumbent_score=0.96,
+            shadow_score=0.90,
+            input_protocol="strataloop.probe.materialization.v1",
+        )
+        with self.assertRaises(ValueError):
+            LearningFamilyBudgetGate().assess((self.small, canonical))
+
     def test_mixed_families_cannot_fake_one_learning_curve(self):
         other = LearningCurvePoint(
             experiment_id="needle",
