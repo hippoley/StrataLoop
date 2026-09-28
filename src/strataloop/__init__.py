@@ -1,5 +1,6 @@
 """StrataLoop: a learning control plane for resource-constrained agents."""
 
+from .benchmark_headroom import BenchmarkHeadroomAudit
 from .arena import ArenaContender, ArenaOutcome, ArenaSelection, FamilyArena
 from .family_arena import (
     CrossFamilyShadowArena,
@@ -45,6 +46,7 @@ from .router import LearningRouter
 
 __all__ = [
     "AdaptationBudget",
+    "BenchmarkHeadroomAudit",
     "ChangeKind",
     "ShadowFamilyResult",
     "ShadowFamilyRanking",
