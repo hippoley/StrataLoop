@@ -36,6 +36,7 @@ class ProbeDiagnosis:
     semantic_failures: int = 0
     environment_gaps: int = 0
     learning_signal_gaps: int = 0
+    benchmark_headroom_gaps: int = 0
     production_verified: bool = False
     notes: Sequence[str] = field(default_factory=tuple)
 
@@ -50,6 +51,7 @@ class ProbeDiagnosis:
             "semantic_failures",
             "environment_gaps",
             "learning_signal_gaps",
+            "benchmark_headroom_gaps",
         ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
@@ -111,6 +113,14 @@ class RealityRouter:
                 RealityAction.EXPAND_PROBE,
                 f"{diagnosis.learning_signal_gaps} learning-signal gap(s) make "
                 "the current supervision insufficient to justify training",
+            )
+
+        if diagnosis.benchmark_headroom_gaps:
+            return RealityDecision(
+                RealityAction.EXPAND_PROBE,
+                f"{diagnosis.benchmark_headroom_gaps} benchmark-headroom gap(s): "
+                "the incumbent has no actionable failures on the current probe, "
+                "so additional learning cannot demonstrate positive Reality Delta",
             )
 
         if diagnosis.semantic_failures:
