@@ -60,6 +60,36 @@ The adapter is implemented and API-tested, but a real GEPA optimization run stil
 
 See [`docs/EXPERIMENT-002-GEPA.md`](docs/EXPERIMENT-002-GEPA.md).
 
+## First external Reality Delta
+
+StrataLoop is now driven by a fixed 29-scenario public-dev probe from the
+separate NLUSLOT/HomeAgent runtime.
+
+The latest probe measured:
+
+```text
+predicted GraphDelta       29 / 29
+positive executable plans  12 / 12 exact
+execution-equivalent       28 / 29
+execution-unavailable       1 / 29
+unsafe proposal             0
+unexpected tool call        0
+missing tool call           0
+failed cases                0
+```
+
+This is **not** reported as a model improvement. No model weights changed, and
+the evaluator protocol changed during diagnosis. The measured changes were
+attributed separately to evaluator semantics, an actual runtime capability
+(`CreateAutomation` rule registration), and ToolCall adapter consistency.
+
+`RealityDeltaReceipt` now refuses numeric before/after deltas when either the
+probe cohort or evaluator protocol changed. This prevents an evaluator rewrite
+from being laundered into an apparent capability gain.
+
+See [`docs/EXPERIMENT-006-REALITY-PROBE-001.md`](docs/EXPERIMENT-006-REALITY-PROBE-001.md)
+and [`evidence/reality-probe-001.json`](evidence/reality-probe-001.json).
+
 ## Core loop
 
 ```text
@@ -88,6 +118,7 @@ ImprovementReceipt
 ## What is implemented now
 
 - typed `FailureEpisode`, `ResourceBudget`, `ImprovementProposal`, and `ImprovementReceipt` IR;
+- `ProbeSnapshot` / `RealityDeltaReceipt` provenance with anti-metric-laundering checks;
 - hard feasibility checks for context, latency, and adaptation cost;
 - transparent pre-evaluation routing heuristics;
 - measured proposal selection after replay;
@@ -106,6 +137,7 @@ ImprovementReceipt
 ## What is deliberately **not** implemented yet
 
 - automatic failure mining from production trajectories;
+- production or physical-device validation of Reality Probe 001;
 - a completed provider-backed GEPA optimization run with published receipt;
 - Prime / DGM / OpenEvolve / Agent Lightning / ART adapters;
 - LLM-generated Skill / Code candidate patches;
@@ -171,7 +203,7 @@ src/strataloop/
 
 ## Near-term direction
 
-The next Reality Delta is to run the real GEPA adapter with a configured provider and compare its measured Prompt proposal against the existing Skill / Code alternatives under the same StrataLoop budget. After that, replace one synthetic benchmark family with real state-tree trajectories.
+The next Reality Delta is **not** another deterministic rule. Expand the fixed external probe to the full public-dev cohort, then run the same protocol with a real learned checkpoint so deterministic and neural-assisted paths can be compared under an unchanged evaluator. GEPA remains the next external optimizer experiment once provider-backed execution is configured.
 
 See [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

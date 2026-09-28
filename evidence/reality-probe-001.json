@@ -1,0 +1,87 @@
+{
+  "receipt_version": "strataloop.reality_delta.v1",
+  "probe_id": "nluslot-public-dev-probe-001",
+  "cohort": {
+    "description": "29 HomeAgentBench-ZH-v4 public-dev turns; one turn per scenario; one home schema dev_home_001",
+    "sample_count": 29,
+    "data_sha256": "0ac1283b48f485711171ab49121b746e6e1c6ab6d1287fa48edbbd552271dd50"
+  },
+  "baseline": {
+    "source_repository": "hippoley/NLUSLOT",
+    "source_revision": "6129eb42263bb0b9ea93ce9587f07239dde78056",
+    "workflow_run_id": 36299762028,
+    "predictions_sha256": "629eabc2553b9100e008e4134b0388694dc736d51d7c6c7d41878af23a64b8b1",
+    "artifact_digest": "sha256:89e520c1b0c3d3819292728f2902c3908a1e8b8df6f20ca17287626418675b65",
+    "evaluator_revision": "runtime-benchmark-before-plan-execution-split",
+    "metrics": {
+      "predicted_graph_delta_rate": 1.0,
+      "raw_tool_call_exact_rate": 0.896551724137931,
+      "unsafe_proposal_count": 0,
+      "unexpected_tool_call_count": 0,
+      "missing_tool_call_count": 2
+    }
+  },
+  "candidate": {
+    "source_repository": "hippoley/NLUSLOT",
+    "source_revision": "e39521ae778ece5c3214874cb21208a75891583b",
+    "workflow_run_id": 36366932532,
+    "predictions_sha256": "701638447045848a75e76f47480cc270b7e934e96e30d350cfc0b932ec1c46a4",
+    "artifact_digest": "sha256:7562f0863ff8ab36478e261d3e4ae0953043e207d36f94fd47184032ee7a0f96",
+    "evaluator_revision": "runtime-benchmark-plan-execution-split-v2",
+    "metrics": {
+      "predicted_graph_delta_rate": 1.0,
+      "raw_tool_call_exact_rate": 0.9310344827586207,
+      "plan_exact_rate": 1.0,
+      "plan_scored": 12,
+      "execution_equivalent_count": 28,
+      "execution_unavailable_count": 1,
+      "unsafe_proposal_count": 0,
+      "unexpected_tool_call_count": 0,
+      "missing_tool_call_count": 0,
+      "failed_case_count": 0
+    }
+  },
+  "changes": [
+    {
+      "kind": "evaluator",
+      "component": "runtime_benchmark",
+      "summary": "Separate symbolic plan correctness, execution equivalence, and execution availability; do not treat empty expected execution as positive planner gold.",
+      "evidence": [
+        "activate_scene: symbolic plan exact while runtime lowers scene to device writes",
+        "query_state: symbolic get_property plan exact while runtime reports state_missing_or_stale"
+      ]
+    },
+    {
+      "kind": "runtime_capability",
+      "component": "automation_runtime",
+      "summary": "CreateAutomation now registers an in-memory automation rule instead of returning automation_scheduler_not_implemented.",
+      "evidence": [
+        "create_automation: runtime_action=SCHEDULE",
+        "create_automation: runtime_reason=automation_registered",
+        "create_automation: raw tool call exact=true"
+      ]
+    },
+    {
+      "kind": "adapter",
+      "component": "schema_first_tool_call",
+      "summary": "SetPosition defaults the symbolic ToolCall property to position, matching the runtime compiler.",
+      "evidence": [
+        "multi_intent_program positive executable plan is exact after adapter normalization"
+      ]
+    }
+  ],
+  "claims": {
+    "numeric_before_after_capability_gain_allowed": false,
+    "reason": "Evaluator protocol changed between baseline and candidate.",
+    "model_weights_changed": false,
+    "model_improvement_claimed": false,
+    "production_validation": false
+  },
+  "limits": [
+    "One turn per scenario from one home schema; not a benchmark estimate.",
+    "No neural checkpoint was loaded; all 29 predictions used the deterministic/schema-repair HybridReasoner path.",
+    "Execution uses the NLUSLOT reference simulator, not physical device acknowledgements.",
+    "Final-turn probe does not measure per-hypothesis premature streaming commits.",
+    "Automation support registers an in-memory rule; durable clock scheduling and persistence are not implemented."
+  ]
+}

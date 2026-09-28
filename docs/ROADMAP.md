@@ -51,18 +51,44 @@ Still required to close M2:
 
 See `docs/EXPERIMENT-002-GEPA.md`.
 
-## M3 — Real trajectory ingestion
+## M3 — Real trajectory ingestion 🟡
 
-Feed a real multi-room/multi-device state-tree agent trace into `FailureEpisode` extraction.
+Implemented boundaries:
 
-First target families:
+- HomeFlow target JSONL ingestion;
+- actual/predicted GraphDelta ingestion;
+- cross-representation semantic canonicalization;
+- semantic failure vs runtime/safety failure separation;
+- NLUSLOT export bridge for `predicted_delta + runtime_metrics`;
+- fixed external public-dev Reality Probe 001;
+- Reality Delta attribution that prevents evaluator changes from being counted as capability gains.
+
+Reality Probe 001 uses 29 real public-dev turns, one per scenario, from one home
+schema. Under the final protocol it produced 12/12 exact positive executable
+plans, 28/29 execution-equivalent cases, one explicit state-availability gap,
+and zero unsafe/unexpected/missing calls.
+
+This is external executable benchmark evidence, **not production trajectory
+evidence** and not a learned-model claim.
+
+Still required to close M3:
+
+- run the same protocol across the full public-dev cohort;
+- feed actual learned-model predictions through the unchanged evaluator;
+- ingest at least one real runtime/field trajectory where failures are observed
+  rather than benchmark-authored.
+
+First target families for field ingestion:
 
 - ADD vs REPLACE
 - correction / negation
 - reference resolution
 - untouched-state preservation
 
-Success criterion: no benchmark case is manually authored for at least one failure family.
+Success criterion: at least one failure family is populated from observed agent
+outputs/field traces rather than manually authored StrataLoop cases.
+
+See `docs/EXPERIMENT-006-REALITY-PROBE-001.md`.
 
 ## M4 — Edge measurements
 
