@@ -1,5 +1,5 @@
 {
-  "experiment": "cross-family-shadow-005-007",
+  "experiment": "cross-family-shadow-005-008",
   "status": "complete",
   "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
   "turns": 93,
@@ -48,12 +48,26 @@
       "relative_gain": -0.3870967741935484,
       "decision": "objective_change_insufficient",
       "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27"
+    },
+    {
+      "family": "typed_action_v1",
+      "candidate_id": "typed-action-v1-8c65ee58",
+      "shadow_execution_equivalent_rate": 0.8172043010752689,
+      "guarded_shadow_execution_equivalent_rate": 0.8494623655913979,
+      "relative_gain": -0.09677419354838701,
+      "guarded_relative_gain": -0.06451612903225801,
+      "latency_ms": 4.353857436555341,
+      "runtime_ram_mb": 230.15625,
+      "parameters": 33198,
+      "train_seconds": 7.920380197,
+      "training_coverage": 0.9513888888888888,
+      "decision": "continue_representation_family"
     }
   ],
   "conclusion": {
-    "winner": "typed_action_v0",
-    "finding": "On the exact same c98a cohort, Copy, plain Needle, and action-weighted Needle all remain near the empty-action failure mode, while typed_action_v0 lifts raw shadow to 0.7849 and guarded shadow to 0.8172. The representation change is the current measurable leader, but it still loses to the 0.914 incumbent.",
-    "next_hypothesis": "Evaluate typed_action_v1 on the exact same cohort; only continue if it closes the remaining incumbent-relative gap without losing edge efficiency.",
+    "winner": "typed_action_v1",
+    "finding": "On the identical c98a cohort, full-RequestIR Copy, plain Needle, and action-weighted Needle remain at 0.5269 shadow; typed_action_v0 reaches 0.7849 raw / 0.8172 guarded; typed_action_v1 reaches 0.8172 raw / 0.8495 guarded. Representation redesign, not backbone scaling or token reweighting, is the strongest measured lever.",
+    "next_hypothesis": "Keep deterministic ownership of exclusion/conditional structures that already work; attach speech uncertainty as separately hashed runtime evidence; use learned capacity only where it can beat incumbent semantic behavior.",
     "production_promoted": false
   }
 }
