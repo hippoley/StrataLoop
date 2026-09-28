@@ -1,0 +1,114 @@
+{
+  "experiment": "strataloop-learned-scaleup-004",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "d2e8f9fcc49ac835e413fb7d1aea73e3a30fc2da",
+    "workflow_run_id": 36377416802,
+    "workflow_conclusion": "success",
+    "artifact_id": 10951876653,
+    "artifact_name": "strataloop-learned-scaleup-36377416802",
+    "artifact_digest": "sha256:64f2b9124b3de28aab9f39306f6a8bb331ab1df40078ea5e57ad7e66966be1ee"
+  },
+  "family": {
+    "name": "schema_copy_v1_teacher_distillation_scaling",
+    "architecture": "schema_copy_v1",
+    "adaptation_objective": "deterministic teacher distillation to byte-level RequestIR",
+    "decision_scope": "current scaling strategy only"
+  },
+  "adaptation": {
+    "train_turns": 144,
+    "train_kept": 138,
+    "train_homes": 6,
+    "dev_turns": 53,
+    "dev_kept": 51,
+    "dev_homes": 2,
+    "steps": 30,
+    "parameters": 34540,
+    "training_seconds": 284.94501948,
+    "first_train_loss": 4.275908946990967,
+    "last_train_loss": 3.913356065750122,
+    "dev_loss": 3.86788909137249,
+    "checkpoint_roundtrip_max_error": 0.0,
+    "train_sha256": "3dc58865795029508dd1dacf9238f33c891068e404688a505fe2d82328f723cf",
+    "dev_sha256": "6b2982466216b79ebc721932cb749c5b58eefa6abd235672c080f87f7f1a3ae7"
+  },
+  "candidate": {
+    "candidate_id": "teacher-scaleup-d2e8f9fc",
+    "model_sha256": "4259f692f8ce81c65452c3f227a7b8152687fafcb7b01edeac641f05d4c99aca",
+    "checkpoint_bytes": 144243,
+    "fp32_weight_bytes": 138160,
+    "manifest_sha256": "6ef5f4b968ad5c2902c618768ce32fd409b66d82af6161eca36f066f23e026d2",
+    "evaluator_revision": "203ee3599bb1f4bf2ca1a88d77cd33f3e1079274"
+  },
+  "heldout_shadow": {
+    "turns": 93,
+    "homes": 4,
+    "scenarios": 28,
+    "home_overlap": 0,
+    "turn_overlap": 0,
+    "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+    "incumbent_execution_equivalent_rate": 0.9139784946236559,
+    "shadow_execution_equivalent_rate": 0.5268817204301075,
+    "relative_shadow_gain": -0.3870967741935484,
+    "shadow_tool_call_exact_rate": 0.5268817204301075,
+    "shadow_plan_exact_rate": 0.0,
+    "shadow_missing_tool_calls": 44,
+    "shadow_unsafe_proposal_rate": 0.0,
+    "shadow_unexpected_tool_call_rate": 0.0
+  },
+  "production_gate": {
+    "parsed_neural_proposals": 93,
+    "selected_neural_proposals": 0,
+    "reachable_by_shape": 0,
+    "unreachable_by_shape": 93,
+    "selected_system_behavior_changed_turns": 0,
+    "selected_system_execution_equivalent_gain": 0.0
+  },
+  "edge_profile": {
+    "latency_mode": "batched_amortized",
+    "checkpoint_load_ms": 1023.527128000012,
+    "neural_batch_amortized_ms": 60.56152408602187,
+    "hybrid_post_neural_p95_ms": 1.3260551999792363,
+    "combined_p95_ms": 61.887579286001106,
+    "peak_rss_mb": 310.953125,
+    "energy_per_case_mj": null,
+    "ttft_ms": null
+  },
+  "learning_curve": {
+    "previous_experiment": "strataloop-learned-smoke-003",
+    "previous_train_turns": 29,
+    "previous_steps": 6,
+    "previous_parameters": 14664,
+    "previous_training_seconds": 25.764388694999994,
+    "previous_dev_loss": 4.320833474397659,
+    "previous_incumbent_execution_equivalent_rate": 0.875,
+    "previous_shadow_execution_equivalent_rate": 0.5416666666666666,
+    "previous_relative_shadow_gain": -0.33333333333333337,
+    "relative_shadow_gain_delta": -0.053763440860215006,
+    "train_turn_multiplier": 4.9655172413793105,
+    "step_multiplier": 5.0,
+    "parameter_multiplier": 2.3557010365521017,
+    "training_time_multiplier": 11.05964019627779,
+    "dev_loss_delta": -0.452944383025169
+  },
+  "decision": {
+    "kind": "kill_current_scaling_strategy",
+    "reason": "More teacher-distillation data, five times more optimizer steps, more than twice the parameters, and about eleven times the training wall time reduced dev loss, but incumbent-relative shadow quality worsened by about 5.38 percentage points.",
+    "kill_scope": "schema_copy_v1 + deterministic teacher distillation + byte-level RequestIR scaling",
+    "not_killed": [
+      "MODEL_WEIGHTS as a learning mechanism",
+      "Needle-inspired parser family",
+      "pretrained/distilled model candidates",
+      "future materially different schema_copy objectives"
+    ],
+    "next_family": "needle_inspired_v1",
+    "production_promoted": false
+  },
+  "limits": [
+    "Probe 003 and Probe 004 use different heldout cohorts, so the comparison uses each candidate's score relative to its own incumbent rather than raw shadow score alone.",
+    "This evidence kills only the current scaling strategy, not all weight adaptation.",
+    "The training objective optimized token-level likelihood; lower loss did not translate into a better runtime reality metric.",
+    "Probe 004 heldout homes are validation evidence for learning-family selection, not final production evidence."
+  ]
+}
