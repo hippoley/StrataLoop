@@ -67,6 +67,20 @@ class RealityRouterTests(unittest.TestCase):
         self.assertEqual(decision.primary, RealityAction.EXPAND_PROBE)
         self.assertFalse(decision.should_learn)
 
+
+    def test_saturated_benchmark_expands_probe_instead_of_training(self):
+        decision = self.router.decide(
+            ProbeDiagnosis(
+                "probe-002-speech-aware",
+                290,
+                home_count=12,
+                benchmark_headroom_gaps=1,
+            )
+        )
+        self.assertEqual(decision.primary, RealityAction.EXPAND_PROBE)
+        self.assertFalse(decision.should_learn)
+        self.assertIn("no actionable failures", decision.reason)
+
     def test_only_residual_semantic_failures_enter_learning_router(self):
         decision = self.router.decide(
             ProbeDiagnosis(
