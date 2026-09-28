@@ -35,8 +35,8 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
                 },
             },
             "weight_path_observation": {
-                "artifact_changed": true,
-                "observable_behavior_change": true,
+                "artifact_changed": True,
+                "observable_behavior_change": True,
                 "behaviorally_changed_turn_count": 3,
                 "trace_only_changed_turn_count": 9,
                 "neural_parsed": 12,
