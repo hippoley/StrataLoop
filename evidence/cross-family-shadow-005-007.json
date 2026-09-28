@@ -1,0 +1,58 @@
+{
+  "experiment": "cross-family-shadow-005-007",
+  "status": "complete",
+  "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+  "turns": 93,
+  "homes": 4,
+  "incumbent_execution_equivalent_rate": 0.9139784946236559,
+  "families": [
+    {
+      "family": "schema_copy_v1_teacher_distillation",
+      "candidate_id": "teacher-scaleup-d2e8f9fc",
+      "shadow_execution_equivalent_rate": 0.5268817204301075,
+      "relative_gain": -0.3870967741935484,
+      "latency_ms": 61.887579286001106,
+      "runtime_ram_mb": 310.953125,
+      "decision": "kill_current_scaling_strategy"
+    },
+    {
+      "family": "needle_inspired_v1_full_requestir",
+      "candidate_id": "needle-challenger-d988d68b",
+      "shadow_execution_equivalent_rate": 0.5268817204301075,
+      "relative_gain": -0.3870967741935484,
+      "decision": "do_not_scale_backbone"
+    },
+    {
+      "family": "needle_inspired_v1_action_weighted_requestir",
+      "candidate_id": "needle-action-weighted-6719e353",
+      "shadow_execution_equivalent_rate": 0.5384615384615384,
+      "relative_gain": -0.3755169561621175,
+      "decision": "objective_change_insufficient"
+    },
+    {
+      "family": "typed_action_v0",
+      "candidate_id": "typed-action-5f021ba6",
+      "shadow_execution_equivalent_rate": 0.7849462365591398,
+      "guarded_shadow_execution_equivalent_rate": 0.8172043010752689,
+      "relative_gain": -0.12903225806451613,
+      "guarded_relative_gain": -0.09677419354838701,
+      "latency_ms": 3.13384283225043,
+      "runtime_ram_mb": 229.9375,
+      "train_seconds": 5.939089031999998,
+      "parameters": 33198,
+      "dev_intent_accuracy": 0.8958333333333334,
+      "training_coverage": 0.8958333333333334,
+      "unsupported": {
+        "program_not_supported": 10,
+        "requires_exactly_one_frame": 5
+      },
+      "decision": "continue_representation_family"
+    }
+  ],
+  "conclusion": {
+    "winner": "typed_action_v0",
+    "finding": "Changing the learned representation produced a ~25.8 percentage-point shadow lift over full-RequestIR Needle on the identical cohort, while action-weighting alone produced only ~1.16 points.",
+    "next_hypothesis": "Expand the typed learned surface to cover multi-frame/context/program structure without returning to byte-level full-JSON autoregressive generation.",
+    "production_promoted": false
+  }
+}
