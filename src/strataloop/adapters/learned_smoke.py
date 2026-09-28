@@ -61,14 +61,20 @@ class LearnedSmokeEvidence:
         comparison_path: str | Path,
         manifest_path: str | Path,
         edge_profile_path: str | Path,
+        expected_experiment: str | None = None,
     ) -> "LearnedSmokeEvidence":
         comparison = _load(comparison_path)
         manifest = LearnedCandidateManifest.from_json(manifest_path)
         profile = EdgeRuntimeProfile.from_json(edge_profile_path)
 
-        if comparison.get("experiment") != "strataloop-learned-smoke-003":
+        experiment = str(comparison.get("experiment") or "")
+        if not experiment.startswith("strataloop-learned-"):
             raise LearnedCandidateEvidenceError(
-                "unexpected learned-smoke experiment identifier"
+                "unexpected learned-probe experiment identifier"
+            )
+        if expected_experiment is not None and experiment != expected_experiment:
+            raise LearnedCandidateEvidenceError(
+                "learned-probe experiment does not match expected identifier"
             )
         if manifest.probe_id is None:
             raise LearnedCandidateEvidenceError(
