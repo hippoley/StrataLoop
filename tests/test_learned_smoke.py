@@ -1,0 +1,142 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from strataloop.adapters.learned_smoke import LearnedSmokeEvidence
+from strataloop.models import ImprovementKind
+
+
+class LearnedSmokeEvidenceTests(unittest.TestCase):
+    def write(self, root, name, payload):
+        path = root / name
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return path
+
+    def fixture(self, root):
+        comparison = {
+            "experiment": "strataloop-learned-smoke-003",
+            "cohort_sha256": "c" * 64,
+            "turns": 96,
+            "baseline": {
+                "predictions_sha256": "b" * 64,
+                "metrics": {
+                    "execution_equivalent_rate": 0.90,
+                },
+            },
+            "candidate": {
+                "predictions_sha256": "d" * 64,
+                "metrics": {
+                    "execution_equivalent_rate": 0.91,
+                },
+            },
+            "weight_path_observation": {
+                "neural_parsed": 12,
+                "neural_selected": 3,
+                "interpretation": "neural_proposals_were_selected_on_heldout_transfer",
+            },
+        }
+        manifest = {
+            "manifest_version": "nluslot.learned_candidate.v2",
+            "candidate_id": "teacher-smoke",
+            "architecture": "schema_copy_v1",
+            "source_revision": "training-rev",
+            "python_version": "3.11",
+            "torch_version": "2.x",
+            "model": {
+                "path": "model.pt",
+                "sha256": "a" * 64,
+                "bytes": 1234,
+            },
+            "training_report": {
+                "seconds": 2.5,
+                "parameters": 1000,
+            },
+            "training_data": [],
+            "evaluation_data": [],
+            "predictions": [
+                {
+                    "path": "candidate_predictions.jsonl",
+                    "sha256": "d" * 64,
+                    "bytes": 999,
+                }
+            ],
+            "probe_id": "strataloop-reality-probe-003",
+            "cohort_sha256": "c" * 64,
+            "evaluator_revision": "eval-rev",
+            "probe_runtime_revision": "runtime-rev",
+            "notes": [],
+        }
+        profile = {
+            "measurement_version": "nluslot.edge_profile.v1",
+            "model": {
+                "sha256": "a" * 64,
+            },
+            "data": {
+                "sha256": "c" * 64,
+                "cases": 96,
+            },
+            "host": {"machine": "x86_64"},
+            "runtime": {
+                "peak_rss_mb": 88.0,
+                "latency": {"p95_ms": 24.0},
+                "energy_per_case_mj": None,
+                "ttft_ms": None,
+                "ttft_supported": False,
+            },
+        }
+        return (
+            self.write(root, "comparison.json", comparison),
+            self.write(root, "manifest.json", manifest),
+            self.write(root, "edge_profile.json", profile),
+        )
+
+    def test_smoke_artifacts_become_weights_contender_and_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            comparison, manifest, profile = self.fixture(root)
+            evidence = LearnedSmokeEvidence.from_files(
+                comparison_path=comparison,
+                manifest_path=manifest,
+                edge_profile_path=profile,
+            )
+
+            self.assertTrue(evidence.observable_weight_effect)
+            contender = evidence.contender()
+            self.assertEqual(contender.proposal.kind, ImprovementKind.WEIGHTS)
+            self.assertAlmostEqual(
+                contender.proposal.expected_quality_gain,
+                0.01,
+            )
+            self.assertEqual(contender.proposal.latency_ms, 24.0)
+            self.assertEqual(contender.proposal.runtime_ram_mb, 88.0)
+
+            receipt = evidence.reality_receipt()
+            self.assertTrue(receipt.comparable)
+            self.assertTrue(receipt.claims_model_improvement())
+            self.assertAlmostEqual(
+                receipt.metric_delta("execution_equivalent_rate"),
+                0.01,
+            )
+
+    def test_unbound_candidate_prediction_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            comparison, manifest, profile = self.fixture(root)
+            raw = json.loads(manifest.read_text(encoding="utf-8"))
+            raw["predictions"][0]["sha256"] = "e" * 64
+            manifest.write_text(json.dumps(raw), encoding="utf-8")
+
+            with self.assertRaises(ValueError):
+                LearnedSmokeEvidence.from_files(
+                    comparison_path=comparison,
+                    manifest_path=manifest,
+                    edge_profile_path=profile,
+                )
+
+
+if __name__ == "__main__":
+    unittest.main()
