@@ -140,7 +140,25 @@ class RealityDeltaReceipt:
             for item in change.evidence
         )
 
-    def evidences_model_weight_change(self) -> bool:\n        """Whether this receipt explicitly proves model weights changed.\n\n        This is a provenance statement only. It does not imply that the changed\n        weights improved behavior, quality, or production utility.\n        """\n        return any(\n            change.kind is ChangeKind.MODEL_WEIGHTS\n            for change in self.changes\n        )\n\n    def claims_model_improvement(self) -> bool:\n        """Backward-compatible alias for explicit model-weight attribution.\n\n        Callers must still require a comparable positive metric delta plus an\n        Arena or PromotionGate decision before describing a change as improved.\n        New code should prefer evidences_model_weight_change for provenance.\n        """\n        return self.evidences_model_weight_change()
+    def evidences_model_weight_change(self) -> bool:
+        """Whether this receipt explicitly proves model weights changed.
+
+        This is a provenance statement only. It does not imply that the changed
+        weights improved behavior, quality, or production utility.
+        """
+        return any(
+            change.kind is ChangeKind.MODEL_WEIGHTS
+            for change in self.changes
+        )
+
+    def claims_model_improvement(self) -> bool:
+        """Backward-compatible alias for explicit model-weight attribution.
+
+        Callers must still require a comparable positive metric delta plus an
+        Arena or PromotionGate decision before describing a change as improved.
+        New code should prefer evidences_model_weight_change for provenance.
+        """
+        return self.evidences_model_weight_change()
 
 
 @dataclass(frozen=True)
