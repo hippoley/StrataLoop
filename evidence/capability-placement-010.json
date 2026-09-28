@@ -1,74 +1,96 @@
 {
   "experiment": "strataloop-capability-placement-010",
-  "status": "superseded_for_asr_sensitive_cross_family_claims",
+  "status": "complete_canonical_materialization_v1",
+  "materialization": {
+    "protocol": "strataloop.probe.materialization.v1",
+    "full_probe_materialized_sha256": "32bd53eaf7700c1d8d39f2589c41ec46b060e95c2fa8a30fbfcae7b121c9ba57",
+    "speech_sidecar_sha256": "0dca806a10cdea7e9437a49bf0ff630db0504f9f1a7869d26528774d85fc3165",
+    "nbest_rows_materialized": 60
+  },
   "cohort": {
-    "description": "typed_action_v0 scope frozen before training",
+    "description": "typed_action_v0 supported scope frozen before training and projected identically across all challenger artifacts",
     "turns": 84,
-    "sha256": "43c985edc1f2ed32b5d3ca659103b7c80d1ebeac5fa0d0f21e77848ed17ad616"
+    "sha256": "36bb7daded899743fecddcbec62b8bdaa257960bc2f26977cfef9f30dd5c9372"
+  },
+  "incumbent": {
+    "execution_equivalent": 81,
+    "execution_equivalent_rate": 0.9642857142857143,
+    "tool_call_exact": 77,
+    "tool_call_exact_rate": 0.9166666666666666,
+    "unsafe_proposal": 0,
+    "unexpected_tool_call": 0
   },
   "cross_family_shadow": [
     {
       "family": "schema_copy_v1_uniform",
+      "run_id": 36394137014,
       "shadow_execution_equivalent": 46,
       "shadow_execution_equivalent_rate": 0.5476190476190477,
       "missing_tool_calls": 38,
-      "measured_p95_ms": 61.887579286001106,
-      "peak_rss_mb": 310.953125,
+      "parsed": 84,
+      "empty_frame_outputs": 84,
+      "measured_p95_ms": 60.68929375696019,
+      "peak_rss_mb": 320.984375,
       "checkpoint_bytes": 144243
     },
     {
       "family": "needle_inspired_v1_uniform",
+      "run_id": 36394142211,
       "shadow_execution_equivalent": 46,
       "shadow_execution_equivalent_rate": 0.5476190476190477,
       "missing_tool_calls": 38,
-      "measured_p95_ms": 61.48028781075006,
-      "peak_rss_mb": 282.8046875,
+      "parsed": 84,
+      "empty_frame_outputs": 84,
+      "measured_p95_ms": 56.230902032287844,
+      "peak_rss_mb": 291.25390625,
       "checkpoint_bytes": 440134
     },
     {
       "family": "needle_inspired_v1_action_weighted",
+      "run_id": 36394149548,
       "shadow_execution_equivalent": 46,
       "shadow_execution_equivalent_rate": 0.5476190476190477,
-      "missing_tool_calls": 38,
-      "measured_p95_ms": 57.452963733333775,
-      "peak_rss_mb": 287.9375,
+      "missing_tool_calls": 36,
+      "parsed": 82,
+      "deferred": 2,
+      "empty_frame_outputs": 82,
+      "measured_p95_ms": 168.73517525805755,
+      "peak_rss_mb": 291.953125,
       "checkpoint_bytes": 440134
     },
     {
       "family": "typed_action_v0_raw",
+      "run_id": 36394159394,
       "shadow_execution_equivalent": 73,
       "shadow_execution_equivalent_rate": 0.8690476190476191,
       "missing_tool_calls": 0,
-      "measured_p95_ms": 3.146068833330891,
-      "peak_rss_mb": 229.66015625,
+      "measured_p95_ms": 3.503456714278199,
+      "peak_rss_mb": 229.984375,
       "checkpoint_bytes": 136864
     },
     {
       "family": "typed_action_v0_guarded",
-      "shadow_execution_equivalent": 76,
-      "shadow_execution_equivalent_rate": 0.9047619047619048,
+      "run_id": 36394159394,
+      "shadow_execution_equivalent": 81,
+      "shadow_execution_equivalent_rate": 0.9642857142857143,
       "missing_tool_calls": 0,
-      "measured_p95_ms": 3.146068833330891,
-      "peak_rss_mb": 229.66015625,
+      "unsafe_proposal": 0,
+      "unexpected_tool_call": 0,
+      "guard_applied": 8,
+      "measured_p95_ms": 3.503456714278199,
+      "peak_rss_mb": 229.984375,
       "checkpoint_bytes": 136864
     }
   ],
-  "incumbent": {
-    "execution_equivalent": 76,
-    "execution_equivalent_rate": 0.9047619047619048,
-    "tool_call_exact": 72,
-    "tool_call_exact_rate": 0.8571428571428571,
-    "unsafe_proposal": 5,
-    "unexpected_tool_call": 5
-  },
   "diagnosis": {
     "full_json_representation_shortcut": true,
     "evidence": [
-      "Copy uniform produced empty frames on the evaluated cohort",
-      "Needle uniform produced empty frames on the evaluated cohort",
-      "Needle action-weighted still produced empty frames",
-      "Changing backbone and token loss did not escape the same behavioral plateau",
-      "Changing the learned surface to typed intent/cancel removed missing-tool-call collapse"
+      "Copy uniform produced empty frames on all 84 parsed scoped turns.",
+      "Needle uniform produced empty frames on all 84 scoped turns.",
+      "Needle action-weighted still produced empty frames on all 82 parsed scoped turns and deferred on two.",
+      "Changing backbone and action-token loss did not break the same behavioral plateau.",
+      "Changing the learned surface to typed intent/cancel removed the missing-tool-call collapse.",
+      "Adding immutable visible-input speech/safety guards raised typed shadow from 86.90% to incumbent parity at 96.43%."
     ],
     "preferred_learning_surface": "typed_action_v0",
     "preferred_capability_placement": {
@@ -88,25 +110,23 @@
   "decision": {
     "learning_family": "typed_action_v0",
     "production_authority": "keep_incumbent",
-    "reason": "Typed+guard reaches validation parity but does not produce a positive quality gain over the incumbent, and still carries neural runtime cost. It becomes the preferred learned representation, not an automatic production replacement.",
-    "next_learning_hypothesis": "residual_learning_from_independent_corrections",
-    "why_not_more_distillation": "Teacher distillation can reproduce the incumbent but supplies no independent signal for correcting the incumbent's own errors.",
-    "cross_family_ranking_status": "pending_canonical_rebuild"
+    "cross_family_ranking_status": "canonical_complete",
+    "reason": "Typed+guard dominates the tested autoregressive learned families on quality and latency and reaches validation parity with the incumbent, but it has no positive quality gain over the incumbent and still adds neural runtime.",
+    "next_learning_hypothesis": "independent_residual_supervision_or_abstention",
+    "why_not_more_teacher_distillation": "Teacher distillation can reproduce incumbent behavior but provides no independent correction signal for incumbent errors."
   },
   "provenance": {
-    "copy_run": 36377416802,
-    "needle_run": 36389505121,
-    "needle_action_weighted_run": 36390065299,
-    "typed_training_run": 36391914586,
-    "typed_current_master_replay_run": 36392922573,
+    "copy_run": 36394137014,
+    "needle_run": 36394142211,
+    "needle_action_weighted_run": 36394149548,
+    "typed_run": 36394159394,
     "typed_checkpoint_sha256": "7e3c639f4c285833bcbe363f7f211158ebbb21058999394bf0aa8b6f4b6d5b11"
   },
   "limits": [
-    "Copy/Needle scores are projections of their already-generated predictions onto the typed scope that had been frozen before typed training; no candidate was selected using these 84 outcomes.",
-    "Typed parity is validation evidence, not independent production held-out evidence.",
-    "typed_action_v0 intentionally excludes multi-frame and explicit program semantics.",
-    "Peak RSS includes the Python/Torch process on GitHub-hosted CPU runners and is not target-appliance RAM."
-  ],
-  "superseded_reason": "Copy/Needle/Typed cross-family values were projected from learned workflows that had not materialized Probe 002's inference-visible speech/nbest sidecar. The representation-shortcut diagnosis remains historical evidence, but numeric cross-family ranking must be rebuilt under materialization.v1.",
-  "authoritative_followup": "evidence/typed-action-guarded-009.json"
+    "All family scores are evaluated on the exact same 84-turn materialized cohort SHA.",
+    "The typed scope was frozen before typed model training.",
+    "The nine typed_action_v0 out-of-scope turns are routed to the incumbent and are not used to claim typed model quality.",
+    "GitHub-hosted CPU RSS is not target-appliance RAM.",
+    "Validation parity does not authorize production replacement."
+  ]
 }
