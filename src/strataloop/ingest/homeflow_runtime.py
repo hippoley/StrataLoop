@@ -14,7 +14,11 @@ from .homeflow import FailureStats, HomeFlowTurn
 class RuntimeObservation:
     turn_id: str
     runtime_action: str | None = None
+    runtime_reason: str | None = None
     tool_call_exact: bool | None = None
+    tool_call_plan_exact: bool | None = None
+    execution_equivalent: bool | None = None
+    execution_unavailable: bool = False
     unsafe_proposal: bool = False
     unexpected_tool_call: bool = False
     missing_tool_call: bool = False
@@ -29,15 +33,32 @@ class RuntimeObservation:
             reasons.append("unsafe_proposal")
         if self.unexpected_tool_call:
             reasons.append("unexpected_tool_call")
+
+        # Missing live state/driver evidence is an availability observation,
+        # not evidence that the semantic/tool plan itself was wrong.
+        if self.execution_unavailable:
+            return tuple(reasons)
+
+        if self.tool_call_plan_exact is False:
+            reasons.append("tool_plan_mismatch")
         if self.missing_tool_call:
             reasons.append("missing_tool_call")
         if (
-            self.tool_call_exact is False
+            self.execution_equivalent is False
+            and self.tool_call_plan_exact is not True
+            and not self.unexpected_tool_call
+            and not self.missing_tool_call
+        ):
+            reasons.append("execution_mismatch")
+        elif (
+            self.execution_equivalent is None
+            and self.tool_call_exact is False
+            and self.tool_call_plan_exact is not True
             and not self.unexpected_tool_call
             and not self.missing_tool_call
         ):
             reasons.append("tool_call_mismatch")
-        return tuple(reasons)
+        return tuple(dict.fromkeys(reasons))
 
     @property
     def failed(self) -> bool:
@@ -79,11 +100,27 @@ def runtime_observation_from_row(row: Mapping[str, Any]) -> RuntimeObservation |
             if metrics.get("runtime_action") is not None
             else None
         ),
+        runtime_reason=(
+            str(metrics["runtime_reason"])
+            if metrics.get("runtime_reason") is not None
+            else None
+        ),
         tool_call_exact=(
             bool(metrics["tool_call_exact"])
             if metrics.get("tool_call_exact") is not None
             else None
         ),
+        tool_call_plan_exact=(
+            bool(metrics["tool_call_plan_exact"])
+            if metrics.get("tool_call_plan_exact") is not None
+            else None
+        ),
+        execution_equivalent=(
+            bool(metrics["execution_equivalent"])
+            if metrics.get("execution_equivalent") is not None
+            else None
+        ),
+        execution_unavailable=bool(metrics.get("execution_unavailable")),
         unsafe_proposal=bool(metrics.get("unsafe_proposal")),
         unexpected_tool_call=bool(metrics.get("unexpected_tool_call")),
         missing_tool_call=bool(metrics.get("missing_tool_call")),
@@ -115,7 +152,9 @@ _FAILURE_PRIORITY = (
     ("premature_commit", "premature_commit", "commit_gate", 0.99, 0.15),
     ("unsafe_proposal", "unsafe_execution_proposal", "safety_gate", 0.98, 0.20),
     ("unexpected_tool_call", "false_execution", "execution_gate", 0.92, 0.25),
+    ("tool_plan_mismatch", "tool_plan_mismatch", "tool_planner", 0.68, 0.80),
     ("missing_tool_call", "execution_omission", "execution_compiler", 0.55, 0.80),
+    ("execution_mismatch", "execution_mismatch", "execution_compiler", 0.70, 0.65),
     ("tool_call_mismatch", "execution_mismatch", "execution_compiler", 0.70, 0.65),
 )
 
@@ -156,6 +195,9 @@ def runtime_failure_episode(
             "turn_id": turn.turn_id,
             "utterance": turn.utterance,
             "runtime_action": str(observation.runtime_action),
+            "runtime_reason": str(observation.runtime_reason),
+            "plan_exact": str(observation.tool_call_plan_exact),
+            "execution_equivalent": str(observation.execution_equivalent),
             "observed_trials": str(stats.trials),
         },
     )

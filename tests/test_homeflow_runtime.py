@@ -107,6 +107,62 @@ class RuntimeSafetyTests(unittest.TestCase):
         self.assertEqual(result.report.failures, 0)
         self.assertEqual(result.episodes, ())
 
+    def test_query_plan_exact_but_state_unavailable_is_not_failure(self):
+        turn = _turn()
+        observation = RuntimeObservation(
+            turn_id=turn.turn_id,
+            runtime_action="DEFER",
+            runtime_reason="state_missing_or_stale",
+            tool_call_exact=False,
+            tool_call_plan_exact=True,
+            execution_equivalent=False,
+            execution_unavailable=True,
+            missing_tool_call=False,
+        )
+        result = evaluate_runtime_observations(
+            [turn],
+            {turn.turn_id: observation},
+        )
+
+        self.assertEqual(result.report.failures, 0)
+        self.assertEqual(result.episodes, ())
+
+    def test_scene_lowering_is_not_execution_failure(self):
+        turn = _turn()
+        observation = RuntimeObservation(
+            turn_id=turn.turn_id,
+            runtime_action="EXECUTE",
+            tool_call_exact=False,
+            tool_call_plan_exact=True,
+            execution_equivalent=True,
+            execution_unavailable=False,
+        )
+        result = evaluate_runtime_observations(
+            [turn],
+            {turn.turn_id: observation},
+        )
+
+        self.assertEqual(result.report.failures, 0)
+
+    def test_wrong_symbolic_plan_becomes_tool_planner_failure(self):
+        turn = _turn()
+        observation = RuntimeObservation(
+            turn_id=turn.turn_id,
+            runtime_action="DEFER",
+            runtime_reason="runtime_result",
+            tool_call_exact=False,
+            tool_call_plan_exact=False,
+            execution_equivalent=False,
+        )
+        result = evaluate_runtime_observations(
+            [turn],
+            {turn.turn_id: observation},
+        )
+
+        self.assertEqual(result.report.failures, 1)
+        self.assertEqual(result.episodes[0].failure_class, "tool_plan_mismatch")
+        self.assertEqual(result.episodes[0].affected_component, "tool_planner")
+
     def test_nluslot_runtime_metrics_can_be_loaded_from_same_batch_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "predictions.jsonl"
@@ -117,7 +173,11 @@ class RuntimeSafetyTests(unittest.TestCase):
                         "predicted_delta": {"op": "CREATE_TASK"},
                         "runtime_metrics": {
                             "runtime_action": "EXECUTE",
+                            "runtime_reason": "simulator_committed",
                             "tool_call_exact": False,
+                            "tool_call_plan_exact": True,
+                            "execution_equivalent": True,
+                            "execution_unavailable": False,
                             "unsafe_proposal": True,
                             "unexpected_tool_call": False,
                             "missing_tool_call": False,
@@ -132,6 +192,8 @@ class RuntimeSafetyTests(unittest.TestCase):
 
         self.assertTrue(loaded["c1:0"].unsafe_proposal)
         self.assertEqual(loaded["c1:0"].runtime_action, "EXECUTE")
+        self.assertTrue(loaded["c1:0"].tool_call_plan_exact)
+        self.assertTrue(loaded["c1:0"].execution_equivalent)
 
 
 if __name__ == "__main__":
