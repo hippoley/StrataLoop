@@ -40,21 +40,20 @@
         "requires_exactly_one_frame": 5
       },
       "decision": "continue_representation_family"
+    },
+    {
+      "family": "needle_inspired_v1_action_weighted_requestir",
+      "candidate_id": "needle-action-weighted-fd046500",
+      "shadow_execution_equivalent_rate": 0.5268817204301075,
+      "relative_gain": -0.3870967741935484,
+      "decision": "objective_change_insufficient",
+      "cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27"
     }
   ],
   "conclusion": {
     "winner": "typed_action_v0",
-    "finding": "Typed-action v0 is the current comparable learned-family leader on the exact c98a cohort. Action-weighted Needle is excluded from strict ranking until Probe 006b completes on the identical cohort.",
-    "next_hypothesis": "Run action-weighted Needle on the exact c98a cohort, then compare it with typed-action v0 and typed-action v1.",
+    "finding": "On the exact same c98a cohort, Copy, plain Needle, and action-weighted Needle all remain near the empty-action failure mode, while typed_action_v0 lifts raw shadow to 0.7849 and guarded shadow to 0.8172. The representation change is the current measurable leader, but it still loses to the 0.914 incumbent.",
+    "next_hypothesis": "Evaluate typed_action_v1 on the exact same cohort; only continue if it closes the remaining incumbent-relative gap without losing edge efficiency.",
     "production_promoted": false
-  },
-  "excluded_noncomparable": [
-    {
-      "experiment": "strataloop-action-weighted-006",
-      "reason": "cohort_sha256 differs because speech-evidence materialization changed the heldout input bytes",
-      "observed_cohort_sha256": "a1ef2d0a27986f5ff1ca6a9a68411c32661cb0be3ea392d0d97a79f951e8d4d1",
-      "required_cohort_sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
-      "rerun": "strataloop-action-weighted-006b"
-    }
-  ]
+  }
 }
