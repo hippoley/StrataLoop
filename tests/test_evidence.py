@@ -2,8 +2,12 @@ import unittest
 
 from strataloop.evidence import (
     ChangeKind,
+    MetricDirection,
+    MetricGate,
     NonComparableEvidenceError,
     ProbeSnapshot,
+    PromotionDecision,
+    PromotionGate,
     RealityChange,
     RealityDeltaReceipt,
 )
@@ -122,6 +126,114 @@ class RealityDeltaTests(unittest.TestCase):
         )
         self.assertTrue(receipt.claims_model_improvement())
 
+
+
+class PromotionGateTests(unittest.TestCase):
+    def setUp(self):
+        self.baseline = ProbeSnapshot(
+            probe_id="probe-002",
+            data_sha256="same-cohort",
+            predictions_sha256="pred-base",
+            source_revision="base",
+            evaluator_revision="eval-stable",
+            sample_count=290,
+            metrics={
+                "turn_semantics_execution_rate": 0.8,
+                "correction_execution_rate": 1.0,
+                "unexpected_tool_call_rate": 1 / 290,
+            },
+        )
+        self.gate = PromotionGate(
+            targets=(
+                MetricGate(
+                    "turn_semantics_execution_rate",
+                    MetricDirection.HIGHER_IS_BETTER,
+                    min_improvement=0.05,
+                    target=True,
+                ),
+            ),
+            guards=(
+                MetricGate(
+                    "correction_execution_rate",
+                    MetricDirection.HIGHER_IS_BETTER,
+                    max_regression=0.0,
+                ),
+                MetricGate(
+                    "unexpected_tool_call_rate",
+                    MetricDirection.LOWER_IS_BETTER,
+                    max_regression=0.0,
+                ),
+            ),
+        )
+
+    def receipt(self, *, prediction, source, target, correction, unexpected, evaluator="eval-stable"):
+        return RealityDeltaReceipt(
+            self.baseline,
+            ProbeSnapshot(
+                probe_id="probe-002",
+                data_sha256="same-cohort",
+                predictions_sha256=prediction,
+                source_revision=source,
+                evaluator_revision=evaluator,
+                sample_count=290,
+                metrics={
+                    "turn_semantics_execution_rate": target,
+                    "correction_execution_rate": correction,
+                    "unexpected_tool_call_rate": unexpected,
+                },
+            ),
+            changes=(
+                RealityChange(
+                    ChangeKind.SEMANTIC_POLICY,
+                    "edge_semantics",
+                    "candidate patch",
+                ),
+            ),
+        )
+
+    def test_local_win_with_regression_is_rejected(self):
+        assessment = self.gate.assess(
+            self.receipt(
+                prediction="pred-wide",
+                source="wide-patch",
+                target=1.0,
+                correction=0.0,
+                unexpected=11 / 290,
+            )
+        )
+        self.assertEqual(assessment.decision, PromotionDecision.REJECT)
+        self.assertGreater(assessment.normalized_benefits["turn_semantics_execution_rate"], 0)
+        self.assertLess(assessment.normalized_benefits["correction_execution_rate"], 0)
+        self.assertTrue(any("correction_execution_rate" in reason for reason in assessment.reasons))
+        self.assertTrue(any("unexpected_tool_call_rate" in reason for reason in assessment.reasons))
+
+    def test_narrow_patch_with_no_guard_regression_is_accepted(self):
+        assessment = self.gate.assess(
+            self.receipt(
+                prediction="pred-narrow",
+                source="narrow-patch",
+                target=0.9,
+                correction=1.0,
+                unexpected=1 / 290,
+            )
+        )
+        self.assertEqual(assessment.decision, PromotionDecision.ACCEPT)
+        self.assertTrue(assessment.accepted)
+        self.assertEqual(assessment.reasons, ())
+
+    def test_evaluator_change_is_incomparable_not_rejected(self):
+        assessment = self.gate.assess(
+            self.receipt(
+                prediction="pred-new-eval",
+                source="new-eval",
+                target=1.0,
+                correction=1.0,
+                unexpected=0.0,
+                evaluator="eval-v2",
+            )
+        )
+        self.assertEqual(assessment.decision, PromotionDecision.INCOMPARABLE)
+        self.assertFalse(assessment.accepted)
 
 if __name__ == "__main__":
     unittest.main()

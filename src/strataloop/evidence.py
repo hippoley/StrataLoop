@@ -21,6 +21,17 @@ class NonComparableEvidenceError(ValueError):
     """Raised when a numeric before/after delta would launder changed evidence."""
 
 
+class PromotionDecision(str, Enum):
+    ACCEPT = "accept"
+    REJECT = "reject"
+    INCOMPARABLE = "incomparable"
+
+
+class MetricDirection(str, Enum):
+    HIGHER_IS_BETTER = "higher_is_better"
+    LOWER_IS_BETTER = "lower_is_better"
+
+
 @dataclass(frozen=True)
 class ProbeSnapshot:
     """Immutable identity for one measured probe result."""
@@ -138,4 +149,96 @@ class RealityDeltaReceipt:
         return any(
             change.kind is ChangeKind.MODEL_WEIGHTS
             for change in self.changes
+        )
+
+
+
+@dataclass(frozen=True)
+class MetricGate:
+    """One promotion criterion over a comparable RealityDeltaReceipt.
+
+    Target gates require a minimum improvement. Guard gates permit at most a
+    bounded regression. Direction makes error/safety rates first-class instead
+    of forcing callers to negate them by hand.
+    """
+
+    metric: str
+    direction: MetricDirection
+    min_improvement: float = 0.0
+    max_regression: float = 0.0
+    target: bool = False
+
+    def normalized_benefit(self, receipt: RealityDeltaReceipt) -> float:
+        delta = receipt.metric_delta(self.metric)
+        return (
+            delta
+            if self.direction is MetricDirection.HIGHER_IS_BETTER
+            else -delta
+        )
+
+
+@dataclass(frozen=True)
+class PromotionAssessment:
+    decision: PromotionDecision
+    normalized_benefits: Mapping[str, float]
+    reasons: Sequence[str] = field(default_factory=tuple)
+
+    @property
+    def accepted(self) -> bool:
+        return self.decision is PromotionDecision.ACCEPT
+
+
+@dataclass(frozen=True)
+class PromotionGate:
+    """Reject local wins that damage unrelated behavior.
+
+    This gate is intentionally evaluator-agnostic: callers provide target and
+    regression metrics from a stable probe protocol. A candidate cannot be
+    promoted when the cohort/evaluator changed, when no target improved enough,
+    or when any guard metric regressed beyond tolerance.
+    """
+
+    targets: Sequence[MetricGate]
+    guards: Sequence[MetricGate] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        if not self.targets:
+            raise ValueError("promotion gate requires at least one target metric")
+        if any(not gate.target for gate in self.targets):
+            raise ValueError("all target gates must set target=True")
+        if any(gate.target for gate in self.guards):
+            raise ValueError("guard gates must set target=False")
+
+    def assess(self, receipt: RealityDeltaReceipt) -> PromotionAssessment:
+        if not receipt.comparable:
+            return PromotionAssessment(
+                PromotionDecision.INCOMPARABLE,
+                {},
+                (
+                    "cohort or evaluator changed; promotion cannot be inferred "
+                    "from a numeric before/after delta",
+                ),
+            )
+
+        benefits: dict[str, float] = {}
+        reasons: list[str] = []
+
+        for gate in (*self.targets, *self.guards):
+            benefit = gate.normalized_benefit(receipt)
+            benefits[gate.metric] = benefit
+            if gate.target and benefit < gate.min_improvement:
+                reasons.append(
+                    f"target {gate.metric} improved {benefit:+.6f}, "
+                    f"below required {gate.min_improvement:+.6f}"
+                )
+            if not gate.target and benefit < -gate.max_regression:
+                reasons.append(
+                    f"guard {gate.metric} regressed {-benefit:.6f}, "
+                    f"above allowed {gate.max_regression:.6f}"
+                )
+
+        return PromotionAssessment(
+            PromotionDecision.REJECT if reasons else PromotionDecision.ACCEPT,
+            benefits,
+            tuple(reasons),
         )
