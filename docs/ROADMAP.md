@@ -61,7 +61,8 @@ Implemented boundaries:
 - semantic failure vs runtime/safety failure separation;
 - NLUSLOT export bridge for `predicted_delta + runtime_metrics`;
 - fixed external public-dev Reality Probe 001;
-- Reality Delta attribution that prevents evaluator changes from being counted as capability gains.
+- Reality Delta attribution that prevents evaluator changes from being counted as capability gains;
+- RealityRouter that decides whether to learn at all before LearningRouter chooses a mechanism.
 
 Reality Probe 001 uses 29 real public-dev turns, one per scenario, from one home
 schema. Under the final protocol it produced 12/12 exact positive executable

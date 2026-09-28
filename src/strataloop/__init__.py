@@ -19,6 +19,12 @@ from .models import (
     ResourceBudget,
     RuntimeBudget,
 )
+from .reality_router import (
+    ProbeDiagnosis,
+    RealityAction,
+    RealityDecision,
+    RealityRouter,
+)
 from .router import LearningRouter
 
 __all__ = [
@@ -34,9 +40,13 @@ __all__ = [
     "ImprovementReceipt",
     "NonComparableEvidenceError",
     "LearningBudget",
+    "ProbeDiagnosis",
     "ProbeSnapshot",
     "ProbeStage",
+    "RealityAction",
     "RealityChange",
+    "RealityDecision",
+    "RealityRouter",
     "RealityDeltaReceipt",
     "ResourceBudget",
     "RuntimeBudget",

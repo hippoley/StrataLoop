@@ -92,33 +92,44 @@ and [`evidence/reality-probe-001.json`](evidence/reality-probe-001.json).
 
 ## Core loop
 
+The external probe exposed an important missing decision: **not every apparent
+failure should trigger learning**.
+
 ```text
-real trajectory
-      ↓
-FailureEpisode
-      ↓
-Candidate improvers
-      ↓
-┌────────┬────────┬───────┬──────┬─────────┐
-memory   prompt   skill   code   weights
-└────────┴────────┴───────┴──────┴─────────┘
-      ↓
-shared replay evaluator
-      ↓
-resource + regression accounting
-      ↓
-LearningRouter.select(...)
-      ↓
-Playable Probe
-observe → shadow → suggest → reversible action → promote
-      ↓
-ImprovementReceipt
+real trajectory / playable probe
+              ↓
+        ProbeDiagnosis
+              ↓
+         RealityRouter
+     ┌────────┼───────────────┐
+     ↓        ↓               ↓
+measurement  runtime /       residual semantic
+or evaluator adapter / env        failure
+     ↓        ↓               ↓
+ fix reality boundary       FailureEpisode
+                               ↓
+                         LearningRouter
+                               ↓
+             memory / prompt / skill / code / weights
+                               ↓
+                      shared replay evaluator
+                               ↓
+                 resource + regression accounting
+                               ↓
+                        Playable Probe
+                               ↓
+                ImprovementReceipt + RealityDeltaReceipt
 ```
+
+`RealityRouter` can choose `FIX_EVALUATOR`, `FIX_RUNTIME`,
+`FIX_ADAPTER`, `RESTORE_ENVIRONMENT`, `EXPAND_PROBE`, or `LEARN`.
+Only residual semantic failures reach `LearningRouter`.
 
 ## What is implemented now
 
 - typed `FailureEpisode`, `ResourceBudget`, `ImprovementProposal`, and `ImprovementReceipt` IR;
 - `ProbeSnapshot` / `RealityDeltaReceipt` provenance with anti-metric-laundering checks;
+- `RealityRouter` pre-learning triage: evaluator/runtime/adapter/environment vs actual learning;
 - hard feasibility checks for context, latency, and adaptation cost;
 - transparent pre-evaluation routing heuristics;
 - measured proposal selection after replay;
@@ -205,7 +216,8 @@ src/strataloop/
 
 The next Reality Delta is **not** another deterministic rule. Expand the fixed external probe to the full public-dev cohort, then run the same protocol with a real learned checkpoint so deterministic and neural-assisted paths can be compared under an unchanged evaluator. GEPA remains the next external optimizer experiment once provider-backed execution is configured.
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+See [`docs/EXPERIMENT-007-SHOULD-WE-LEARN.md`](docs/EXPERIMENT-007-SHOULD-WE-LEARN.md)
+and [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## License
 
