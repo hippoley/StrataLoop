@@ -1,0 +1,63 @@
+{
+  "experiment": "strataloop-typed-action-oracle-007",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "88635675d6dbc7df3397a92319c02c4962d382a7",
+    "workflow_run_id": 36390806774,
+    "workflow_conclusion": "success",
+    "artifact_id": 10956362410,
+    "artifact_name": "strataloop-typed-action-oracle-36390806774",
+    "artifact_digest": "sha256:9cc57a236ced3a8c029e654e63df9daee82294e431bd127308c12d12cc0d008f"
+  },
+  "representation": {
+    "name": "typed_action_v0",
+    "supported": [
+      "cancel_task with no frames and no program",
+      "exactly one frame",
+      "empty constraints",
+      "no program graph",
+      "typed slot values with provenance reconstructed by compiler"
+    ],
+    "unsupported": [
+      "multi-frame requests",
+      "sequence or parallel programs",
+      "conditional constraints"
+    ]
+  },
+  "cohort": {
+    "turns": 93,
+    "supported": 84,
+    "coverage": 0.9032258064516129,
+    "unsupported": 9,
+    "unsupported_reasons": {
+      "program_not_supported": 6,
+      "requires_exactly_one_frame": 3
+    }
+  },
+  "roundtrip": {
+    "behavior_equivalent": 84,
+    "behavior_equivalent_rate": 1.0,
+    "runtime_metrics_identical": 84,
+    "runtime_metrics_identical_rate": 1.0
+  },
+  "oracle_on_supported_scope": {
+    "teacher_execution_equivalent_rate": 0.9047619047619048,
+    "compiled_execution_equivalent_rate": 0.9047619047619048,
+    "teacher_tool_call_exact_rate": 0.8571428571428571,
+    "compiled_tool_call_exact_rate": 0.8571428571428571,
+    "compiled_missing_tool_calls": 0,
+    "compiled_unsafe_proposals": 5,
+    "compiled_unexpected_tool_calls": 5
+  },
+  "decision": {
+    "kind": "representation_viable_for_scoped_training",
+    "reason": "typed_action_v0 covers more than 90% of the heldout cohort and preserves 100% of behavior and runtime metrics on every supported request.",
+    "next": "train a bounded typed student on the frozen 84-turn scope; keep the nine unsupported turns explicit"
+  },
+  "limits": [
+    "This is a representation oracle, not learned-model evidence.",
+    "Teacher RequestIR supplies semantics; benchmark expected tool calls are used only by the existing runtime evaluator.",
+    "The oracle inherits the teacher's five unsafe/unexpected cases; typed representation does not claim to repair them."
+  ]
+}
