@@ -1,0 +1,38 @@
+{
+  "probe_id": "homeagentbench-v4-public-dev-streaming-signal-audit-001",
+  "source_archive_sha256": "ef308d14bba6b550b5408134bf3145f705e068d852063c8d264e088832e4da3b",
+  "split": "public_dev",
+  "turns": 120,
+  "home_count": 12,
+  "scenario_counts": {
+    "streaming_self_correction": 108,
+    "streaming_partial": 12
+  },
+  "hypothesis_rows": 456,
+  "wait_labels": 336,
+  "commit_labels": 120,
+  "safe_commit_index_counts": {
+    "1": 12,
+    "3": 108
+  },
+  "early_safe_commit_turns": 0,
+  "final_only_turns": 120,
+  "final_only_baseline": {
+    "commit_policy_accuracy": 1.0,
+    "premature_commit_rate": 0.0,
+    "missed_commit_rate": 0.0,
+    "early_commit_turn_rate": 0.0,
+    "observed_commit_turns": 120
+  },
+  "reality_interpretation": {
+    "learning_signal_gap": true,
+    "reason": "Every public-dev streaming turn becomes safe only at the final supplied hypothesis. A policy that never commits early saturates the current timing metric.",
+    "next_probe_requirement": "Add real trajectories with safe commit before final endpoint, interruption timing, user cut-in, endpoint uncertainty, and latency reward so WAIT-forever-until-final is no longer optimal."
+  },
+  "claims": {
+    "streaming_policy_trained": false,
+    "streaming_policy_validated": false,
+    "premature_commit_measurable": true,
+    "latency_optimality_measurable": false
+  }
+}
