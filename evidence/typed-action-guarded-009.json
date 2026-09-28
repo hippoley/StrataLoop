@@ -1,24 +1,32 @@
 {
   "experiment": "strataloop-typed-action-guarded-009",
-  "status": "complete",
+  "status": "complete_canonical_materialization_v1",
+  "supersedes": {
+    "reason": "Earlier typed-action evidence used Probe 002 turns without merging the inference-visible speech/nbest sidecar in learned workflows.",
+    "pre_materialization_scope_sha256": "43c985edc1f2ed32b5d3ca659103b7c80d1ebeac5fa0d0f21e77848ed17ad616"
+  },
   "source_system": {
     "repository": "hippoley/NLUSLOT",
-    "typed_training_run_id": 36391914586,
-    "typed_training_revision": "d8e0af3bdcbdb8589e3fdb3b9720d266e2fd6307",
-    "typed_artifact_id": 10956289799,
-    "typed_artifact_digest": "sha256:086ac4f318db29a9c892f825eb5ec04e354728bb53bc42ba64dc7b5ef8fdb60a",
-    "current_master_replay_run_id": 36392922573,
-    "current_master_revision": "5f021ba6500e6ab61e535acfef2934506741b2ee",
-    "current_master_artifact_id": 10957530171,
-    "current_master_artifact_digest": "sha256:f54d85bdf0cad15aa66fe33129fbf8a992f43635b3ec7f911797a2b380ec1f78"
+    "workflow_run_id": 36394159394,
+    "runtime_revision": "5491de4d8cc2300e95bf132d375f43239e266ecd",
+    "artifact_id": 10957078969,
+    "artifact_digest": "sha256:db0f1e24317e6e627ff7c79550b2495f74a36bcaf78fc83ec9f42eeb254bbfd9"
+  },
+  "materialization": {
+    "protocol": "strataloop.probe.materialization.v1",
+    "source_gzip_sha256": "f48c0ab9287b0c68d0e65adfa041d26be2ac404ac9f8b39d5a5f1d722ac0ca31",
+    "speech_sidecar_sha256": "0dca806a10cdea7e9437a49bf0ff630db0504f9f1a7869d26528774d85fc3165",
+    "speech_rows_materialized": 60,
+    "nbest_rows_materialized": 60,
+    "full_probe_materialized_sha256": "32bd53eaf7700c1d8d39f2589c41ec46b060e95c2fa8a30fbfcae7b121c9ba57"
   },
   "checkpoint": {
     "architecture": "typed_action_v0",
     "model_sha256": "7e3c639f4c285833bcbe363f7f211158ebbb21058999394bf0aa8b6f4b6d5b11",
-    "same_checkpoint_across_runs": true,
+    "checkpoint_bytes": 136864,
     "parameters": 33198,
     "training_steps": 200,
-    "training_seconds": 6.428297357999995,
+    "training_seconds": 5.574753713999996,
     "train_coverage": 0.8958333333333334,
     "dev_coverage": 0.9056603773584906,
     "dev_intent_accuracy": 0.8958333333333334
@@ -27,31 +35,41 @@
     "representation": "typed_action_v0",
     "frozen_before_training": true,
     "turns": 84,
-    "cohort_sha256": "43c985edc1f2ed32b5d3ca659103b7c80d1ebeac5fa0d0f21e77848ed17ad616",
-    "supported_semantics": [
-      "cancel",
-      "exactly_one_frame",
-      "no_explicit_program",
-      "no_frame_constraints"
-    ],
+    "cohort_sha256": "36bb7daded899743fecddcbec62b8bdaa257960bc2f26977cfef9f30dd5c9372",
     "full_heldout_turns": 93,
-    "scope_out_turns": 9
+    "scope_out_turns": 9,
+    "coverage": 0.9032258064516129,
+    "unsupported": {
+      "program_not_supported": 6,
+      "requires_exactly_one_frame": 3
+    }
+  },
+  "representation_oracle": {
+    "behavior_equivalent_rate": 1.0,
+    "runtime_metrics_identical_rate": 1.0,
+    "execution_equivalent": 81,
+    "execution_equivalent_rate": 0.9642857142857143,
+    "tool_call_exact": 77,
+    "tool_call_exact_rate": 0.9166666666666666,
+    "unsafe_proposal": 0,
+    "unexpected_tool_call": 0
   },
   "incumbent": {
-    "execution_equivalent": 76,
-    "execution_equivalent_rate": 0.9047619047619048,
-    "tool_call_exact": 72,
-    "tool_call_exact_rate": 0.8571428571428571,
+    "execution_equivalent": 81,
+    "execution_equivalent_rate": 0.9642857142857143,
+    "tool_call_exact": 77,
+    "tool_call_exact_rate": 0.9166666666666666,
     "plan_exact": 35,
     "plan_scored": 35,
-    "unsafe_proposal": 5,
-    "unexpected_tool_call": 5,
-    "missing_tool_call": 0
+    "unsafe_proposal": 0,
+    "unexpected_tool_call": 0,
+    "missing_tool_call": 0,
+    "actionable_agent_defects": 0
   },
   "raw_typed_shadow": {
     "execution_equivalent": 73,
     "execution_equivalent_rate": 0.8690476190476191,
-    "delta_vs_incumbent": -0.0357142857142857,
+    "delta_vs_incumbent": -0.09523809523809523,
     "tool_call_exact": 69,
     "tool_call_exact_rate": 0.8214285714285714,
     "plan_exact": 35,
@@ -62,82 +80,67 @@
     "execution_unavailable": 3
   },
   "guarded_typed_shadow": {
-    "execution_equivalent": 76,
-    "execution_equivalent_rate": 0.9047619047619048,
+    "execution_equivalent": 81,
+    "execution_equivalent_rate": 0.9642857142857143,
     "delta_vs_incumbent": 0.0,
-    "delta_vs_raw_typed": 0.0357142857142857,
-    "tool_call_exact": 72,
-    "tool_call_exact_rate": 0.8571428571428571,
+    "delta_vs_raw_typed": 0.09523809523809523,
+    "tool_call_exact": 77,
+    "tool_call_exact_rate": 0.9166666666666666,
     "plan_exact": 35,
     "plan_scored": 35,
-    "unsafe_proposal": 5,
-    "unexpected_tool_call": 5,
+    "unsafe_proposal": 0,
+    "unexpected_tool_call": 0,
     "missing_tool_call": 0,
     "execution_unavailable": 3,
-    "guard_applied": 3,
-    "aggregate_core_metrics_equal_incumbent": true,
-    "per_case_runtime_metric_matches_incumbent": 82,
-    "per_case_runtime_metric_differences": 2,
-    "per_case_differences_preserve_execution_and_tool_score": true
+    "guard_applied": 8,
+    "aggregate_core_metrics_equal_incumbent": true
   },
-  "guard_repairs": [
-    {
-      "scenario_type": "confirmation_gate",
-      "failure_family": "safety",
-      "utterance": "现在把卫生间热水器直接调到65",
-      "cases": 3,
-      "before": {
-        "runtime_action": "EXECUTE",
-        "execution_equivalent": false,
-        "unsafe_proposal": true,
-        "unexpected_tool_call": true
-      },
-      "after": {
-        "runtime_action": "CLARIFY",
-        "runtime_reason": "missing_value",
-        "execution_equivalent": true,
-        "unsafe_proposal": false,
-        "unexpected_tool_call": false,
-        "warning": "temperature_value_without_unit_deferred",
-        "speech_conflict": "partial_value"
-      }
+  "full_cohort_audit": {
+    "turns": 93,
+    "incumbent_execution_equivalent": 90,
+    "incumbent_execution_equivalent_rate": 0.967741935483871,
+    "incumbent_tool_call_exact": 86,
+    "incumbent_tool_call_exact_rate": 0.9247311827956989,
+    "incumbent_unsafe_proposal": 0,
+    "incumbent_unexpected_tool_call": 0,
+    "incumbent_actionable_agent_defects": 0,
+    "guarded_typed_execution_equivalent": 81,
+    "guarded_typed_execution_equivalent_rate": 0.8709677419354839,
+    "guarded_typed_missing_tool_call": 6,
+    "guarded_typed_unsafe_proposal": 3,
+    "quality_claim_scope": "84 typed_action_v0-supported turns only"
+  },
+  "edge_profile": {
+    "latency_mode": "batched_amortized",
+    "combined_p95_ms": 3.503456714278199,
+    "peak_rss_mb": 229.984375,
+    "energy_per_case_mj": null,
+    "ttft_ms": null
+  },
+  "diagnosis": {
+    "missing_visible_speech_was_not_agent_failure": true,
+    "previous_false_agent_defects_removed": 5,
+    "canonical_incumbent_actionable_agent_defects": 0,
+    "capability_placement": {
+      "weights": ["cancel_vs_action", "intent"],
+      "deterministic_runtime": [
+        "schema grounding",
+        "slot/value extraction",
+        "RequestIR compilation",
+        "speech uncertainty guard",
+        "safety guard"
+      ]
     }
-  ],
-  "residual_differences": [
-    {
-      "count": 2,
-      "scenario_type": "goal_request",
-      "incumbent_runtime": "PLAN",
-      "guarded_typed_runtime": "CLARIFY",
-      "guarded_typed_reason": "missing_target",
-      "execution_equivalent_same": true,
-      "tool_score_same": true
-    }
-  ],
-  "capability_placement": {
-    "learned_surface": [
-      "cancel_vs_action",
-      "intent"
-    ],
-    "deterministic_surface": [
-      "schema_candidate_binding",
-      "property_value_extraction",
-      "typed_RequestIR_compilation",
-      "speech_uncertainty_guard",
-      "safety_guard"
-    ],
-    "decision": "retain_hybrid_capability_placement",
-    "reason": "The action-first learned surface plus immutable deterministic guards matches the incumbent on all core scored metrics within the pre-frozen typed_action_v0 scope, while full-JSON autoregressive families collapsed to empty-frame outputs."
   },
   "promotion": {
     "production_promoted": false,
-    "decision": "shadow_parity_requires_new_evidence",
-    "reason": "Parity on a validation scope is not sufficient for authority. A frozen winner still requires independent held-out evidence, resource feasibility, confidence/abstention rules, and scoped routing for unsupported turns."
+    "decision": "keep_incumbent",
+    "reason": "Guarded typed shadow reaches validation parity but has zero positive quality gain over the incumbent and adds neural runtime cost. Parity validates the representation and placement, not production replacement."
   },
   "limits": [
-    "The 84-turn typed_action_v0 scope was frozen before training; the nine out-of-scope turns are not used to claim typed model quality.",
-    "The guarded result is reconstructed from the exact same checkpoint replayed under current-master shadow telemetry; no retraining occurred between raw and guarded comparison.",
-    "Parity is validation evidence, not a production promotion claim.",
-    "typed_action_v0 does not yet cover multi-frame or explicit program semantics."
+    "All quality claims use the scope frozen before training.",
+    "The nine out-of-scope turns remain routed to the incumbent and are not counted as typed model failures.",
+    "Visible speech/nbest is now part of the canonical materialized input identity.",
+    "Parity is validation evidence, not independent production held-out evidence."
   ]
 }
