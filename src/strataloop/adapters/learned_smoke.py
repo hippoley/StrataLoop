@@ -39,6 +39,8 @@ class LearnedSmokeEvidence:
     candidate_execution_equivalent_rate: float
     neural_parsed: int
     neural_selected: int
+    behaviorally_changed_turn_count: int
+    trace_only_changed_turn_count: int
     interpretation: str
     manifest: LearnedCandidateManifest
     edge_profile: EdgeRuntimeProfile
@@ -126,6 +128,12 @@ class LearnedSmokeEvidence:
             candidate_execution_equivalent_rate=float(candidate_rate),
             neural_parsed=int(weight_observation.get("neural_parsed") or 0),
             neural_selected=int(weight_observation.get("neural_selected") or 0),
+            behaviorally_changed_turn_count=int(
+                weight_observation.get("behaviorally_changed_turn_count") or 0
+            ),
+            trace_only_changed_turn_count=int(
+                weight_observation.get("trace_only_changed_turn_count") or 0
+            ),
             interpretation=str(weight_observation.get("interpretation") or ""),
             manifest=manifest,
             edge_profile=profile,
@@ -133,11 +141,13 @@ class LearnedSmokeEvidence:
 
     @property
     def observable_weight_effect(self) -> bool:
-        return (
-            self.baseline_predictions_sha256
-            != self.candidate_predictions_sha256
-            or self.neural_selected > 0
-        )
+        """Whether learned weights changed final semantics or runtime behavior.
+
+        Artifact hashes and trace metadata are provenance signals, not behavior.
+        A model may parse successfully or alter repair traces while the final
+        RequestIR, GraphDelta, and runtime outcome remain identical.
+        """
+        return self.behaviorally_changed_turn_count > 0
 
     def measurement(self) -> LearnedPolicyMeasurement:
         raw = LearnedPolicyMeasurement(
