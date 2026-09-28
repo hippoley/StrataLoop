@@ -35,6 +35,7 @@ class ProbeDiagnosis:
     adapter_gaps: int = 0
     semantic_failures: int = 0
     environment_gaps: int = 0
+    learning_signal_gaps: int = 0
     production_verified: bool = False
     notes: Sequence[str] = field(default_factory=tuple)
 
@@ -48,6 +49,7 @@ class ProbeDiagnosis:
             "adapter_gaps",
             "semantic_failures",
             "environment_gaps",
+            "learning_signal_gaps",
         ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
@@ -104,11 +106,18 @@ class RealityRouter:
                 f"{diagnosis.adapter_gaps} representation/adapter gap(s) observed",
             )
 
+        if diagnosis.learning_signal_gaps:
+            return RealityDecision(
+                RealityAction.EXPAND_PROBE,
+                f"{diagnosis.learning_signal_gaps} learning-signal gap(s) make "
+                "the current supervision insufficient to justify training",
+            )
+
         if diagnosis.semantic_failures:
             return RealityDecision(
                 RealityAction.LEARN,
                 f"{diagnosis.semantic_failures} semantic failure(s) remain after "
-                "measurement, runtime, and adapter causes were excluded",
+                "measurement, runtime, adapter, and supervision causes were excluded",
             )
 
         if diagnosis.environment_gaps:
