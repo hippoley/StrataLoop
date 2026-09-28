@@ -1,0 +1,70 @@
+{
+  "experiment": "strataloop-action-weighted-006",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "375e8cd3f0fcd7abe30eabe8ffc25196da0d4e62",
+    "workflow_run_id": 36390065299,
+    "workflow_conclusion": "success",
+    "artifact_id": 10955917719,
+    "artifact_name": "strataloop-action-weighted-36390065299",
+    "artifact_digest": "sha256:bc67f6f6ceb989dfe30d88d0d90f32c6146200379eccbb05e137a7f3c75c5012"
+  },
+  "cohort": {
+    "sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+    "turns": 93,
+    "same_as_probe_004_and_005": true
+  },
+  "candidate": {
+    "candidate_id": "needle-action-weighted-375e8cd3",
+    "architecture": "needle_inspired_v1",
+    "model_sha256": "7a18ce913307c43be686f995e4483754b40d3d890891daf1cd7c89176a0671d1",
+    "manifest_sha256": "6c154ab7bcb34a7afec7db43c73f811548439f72df66b37261333d019a9b1032",
+    "parameters": 107860,
+    "steps": 20,
+    "loss_mode": "action_weighted",
+    "training_seconds": 2.4078926379999928,
+    "first_train_loss": 4.325137615203857,
+    "last_train_loss": 3.6785871982574463,
+    "dev_uniform_loss": 3.763009160757065,
+    "dev_objective_loss": 3.7021725922822952
+  },
+  "shadow": {
+    "incumbent_execution_equivalent_rate": 0.9139784946236559,
+    "execution_equivalent_rate": 0.5268817204301075,
+    "relative_gain": -0.3870967741935484,
+    "tool_call_exact_rate": 0.5268817204301075,
+    "plan_exact_rate": 0.0,
+    "missing_tool_calls": 44,
+    "unsafe_proposal_rate": 0.0,
+    "unexpected_tool_call_rate": 0.0
+  },
+  "structural_output": {
+    "parsed": 93,
+    "nonempty_frames": 0,
+    "empty_frames": 93,
+    "unique_raw_predictions": 1,
+    "raw_prediction_mode": {
+      "count": 93,
+      "request": {
+        "context_operation": "start_task",
+        "frames": [],
+        "program": null
+      }
+    },
+    "probe_005_raw_prediction_equal_turns": 41,
+    "probe_005_selected_request_equal_turns": 93,
+    "probe_005_shadow_runtime_equal_turns": 93
+  },
+  "decision": {
+    "kind": "kill_bounded_objective_patch",
+    "scope": "simple action-byte reweighting on whole-RequestIR autoregressive Needle training",
+    "reason": "The objective changed and optimization loss improved, but every held-out prediction still used empty frames and all 93 shadow runtime outcomes remained identical to Probe 005.",
+    "next": "typed_action_v0 representation oracle before any additional weight training"
+  },
+  "limits": [
+    "This does not prove all loss shaping is useless.",
+    "It shows that this bounded action-byte weighting patch did not break the observed empty-frame structural collapse.",
+    "No production authority was changed."
+  ]
+}
