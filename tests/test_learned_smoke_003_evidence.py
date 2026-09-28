@@ -100,7 +100,7 @@ class RealLearnedSmoke003Tests(unittest.TestCase):
         self.assertIsNone(decision.selection)
         self.assertIn("quality gain", decision.reason)
         self.assertEqual(
-            data["arena"]["decision"],
+            data["arena"]["selected_system_decision"],
             decision.kind.value,
         )
         self.assertFalse(data["arena"]["production_promoted"])
