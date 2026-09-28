@@ -41,6 +41,19 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
                 "trace_only_changed_turn_count": 9,
                 "neural_parsed": 12,
                 "neural_selected": 3,
+                "gate": {
+                    "parsed": 12,
+                    "reachable_by_shape": 3,
+                    "unreachable_by_shape": 9,
+                },
+                "gate_assessment": "some_parsed_neural_shapes_unreachable",
+                "shadow": {
+                    "execution_equivalent_rate": 0.88,
+                    "tool_call_exact_rate": 0.87,
+                    "unsafe_proposal_rate": 0.01,
+                    "unexpected_tool_call_rate": 0.0,
+                },
+                "shadow_assessment": "shadow_worse_than_incumbent",
                 "interpretation": "neural_proposals_changed_heldout_behavior",
             },
         }
@@ -178,6 +191,61 @@ class LearnedSmokeEvidenceTests(unittest.TestCase):
                 decision.kind,
                 ArenaDecisionKind.KEEP_INCUMBENT,
             )
+
+
+    def test_weaker_shadow_candidate_loses_before_authority(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            comparison, manifest, profile = self.fixture(root)
+            raw = json.loads(comparison.read_text(encoding="utf-8"))
+            raw["baseline"]["metrics"]["execution_equivalent_rate"] = 0.875
+            raw["candidate"]["metrics"]["execution_equivalent_rate"] = 0.875
+            raw["weight_path_observation"].update(
+                {
+                    "observable_behavior_change": False,
+                    "behaviorally_changed_turn_count": 0,
+                    "trace_only_changed_turn_count": 96,
+                    "neural_selected": 0,
+                    "gate": {
+                        "parsed": 96,
+                        "reachable_by_shape": 0,
+                        "unreachable_by_shape": 96,
+                    },
+                    "gate_assessment": "all_parsed_neural_shapes_unreachable",
+                    "shadow": {
+                        "execution_equivalent_rate": 0.5416666666666666,
+                        "tool_call_exact_rate": 0.5416666666666666,
+                        "unsafe_proposal_rate": 0.0,
+                        "unexpected_tool_call_rate": 0.0,
+                    },
+                    "shadow_assessment": "shadow_worse_than_incumbent",
+                }
+            )
+            comparison.write_text(json.dumps(raw), encoding="utf-8")
+
+            evidence = LearnedSmokeEvidence.from_files(
+                comparison_path=comparison,
+                manifest_path=manifest,
+                edge_profile_path=profile,
+            )
+
+            self.assertAlmostEqual(evidence.shadow_gain, -1 / 3)
+            self.assertEqual(
+                evidence.authority_diagnosis,
+                "authority_gate_unreachable_but_current_shadow_is_weaker",
+            )
+            decision = evidence.shadow_arena_decision(
+                ResourceBudget(
+                    max_latency_ms=100,
+                    max_ram_mb=256,
+                    max_adaptation_cost_usd=2,
+                )
+            )
+            self.assertEqual(
+                decision.kind,
+                ArenaDecisionKind.KEEP_INCUMBENT,
+            )
+            self.assertFalse(decision.changed)
 
     def test_unbound_candidate_prediction_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
