@@ -21,6 +21,7 @@ def manifest():
         probe_id="probe-002",
         cohort_sha256="data-sha",
         evaluator_revision="eval-sha",
+        probe_runtime_revision="runtime-rev",
         prediction_sha256s=("pred-sha",),
         training_report={"seconds": 120.0, "parameters": 451076},
     )
@@ -31,6 +32,7 @@ def measurement(**overrides):
         probe_id="probe-002",
         data_sha256="data-sha",
         evaluator_revision="eval-sha",
+        runtime_revision="runtime-rev",
         predictions_sha256="pred-sha",
         sample_count=290,
         metric="overall_execution_equivalent_rate",
@@ -82,6 +84,14 @@ class LearnedCandidateTests(unittest.TestCase):
                 measurement(evaluator_revision="other-eval"),
             )
 
+
+    def test_runtime_revision_mismatch_is_rejected(self):
+        with self.assertRaises(LearnedCandidateEvidenceError):
+            learned_policy_contender(
+                manifest(),
+                measurement(runtime_revision="other-runtime"),
+            )
+
     def test_unbound_prediction_file_is_rejected(self):
         with self.assertRaises(LearnedCandidateEvidenceError):
             learned_policy_contender(
@@ -94,7 +104,7 @@ class LearnedCandidateTests(unittest.TestCase):
             probe_id="probe-002",
             data_sha256="data-sha",
             predictions_sha256="baseline-pred",
-            source_revision="baseline-rev",
+            source_revision="runtime-rev",
             evaluator_revision="eval-sha",
             sample_count=290,
             metrics={"quality": 0.95},
@@ -103,7 +113,7 @@ class LearnedCandidateTests(unittest.TestCase):
             probe_id="probe-002",
             data_sha256="data-sha",
             predictions_sha256="pred-sha",
-            source_revision="candidate-rev",
+            source_revision="runtime-rev",
             evaluator_revision="eval-sha",
             sample_count=290,
             metrics={"quality": 0.97},
@@ -133,12 +143,39 @@ class LearnedCandidateTests(unittest.TestCase):
             probe_id="probe-002",
             data_sha256="data-sha",
             predictions_sha256="unbound",
-            source_revision="candidate-rev",
+            source_revision="runtime-rev",
             evaluator_revision="eval-sha",
             sample_count=290,
             metrics={"quality": 0.97},
         )
 
+        with self.assertRaises(LearnedCandidateEvidenceError):
+            model_weight_reality_receipt(
+                baseline,
+                candidate,
+                manifest(),
+            )
+
+
+    def test_receipt_rejects_runtime_change_as_model_improvement(self):
+        baseline = ProbeSnapshot(
+            probe_id="probe-002",
+            data_sha256="data-sha",
+            predictions_sha256="baseline-pred",
+            source_revision="runtime-a",
+            evaluator_revision="eval-sha",
+            sample_count=290,
+            metrics={"quality": 0.95},
+        )
+        candidate = ProbeSnapshot(
+            probe_id="probe-002",
+            data_sha256="data-sha",
+            predictions_sha256="pred-sha",
+            source_revision="runtime-b",
+            evaluator_revision="eval-sha",
+            sample_count=290,
+            metrics={"quality": 0.97},
+        )
         with self.assertRaises(LearnedCandidateEvidenceError):
             model_weight_reality_receipt(
                 baseline,
