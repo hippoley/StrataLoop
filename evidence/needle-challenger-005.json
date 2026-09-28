@@ -1,0 +1,102 @@
+{
+  "experiment": "strataloop-needle-challenger-005",
+  "status": "complete",
+  "source_system": {
+    "repository": "hippoley/NLUSLOT",
+    "runtime_revision": "d988d68b1f27582fc3861a873e941d937ed12167",
+    "workflow_run_id": 36389505121,
+    "workflow_conclusion": "success",
+    "artifact_id": 10955851861,
+    "artifact_name": "strataloop-needle-challenger-36389505121",
+    "artifact_digest": "sha256:66e09cd69ffb9b58241a2d400a0fd043413dba9d3f651ca6b63fab36a50f63f7"
+  },
+  "cohort": {
+    "sha256": "c98ad4434fe5e421c558a3f134377ccc09d9d07166c19b30e24ae9da70a42b27",
+    "turns": 93,
+    "homes": 4,
+    "same_as_probe_004": true
+  },
+  "needle": {
+    "candidate_id": "needle-challenger-d988d68b",
+    "architecture": "needle_inspired_v1",
+    "parameters": 107860,
+    "training_steps": 20,
+    "training_seconds": 2.419434515000006,
+    "last_train_loss": 3.7073729038238525,
+    "dev_loss": 3.7277220636606216,
+    "model_sha256": "a51e2ba5bb7efc3e4561ec6b2f826b11b6b35da423424d2f34183dc513f3f789",
+    "manifest_sha256": "b23f5db21aeb56a0f6b72c342841928ecffc40031ec694b8d79a721a8dd38b73",
+    "shadow_execution_equivalent_rate": 0.5268817204301075,
+    "shadow_relative_gain": -0.3870967741935484,
+    "shadow_missing_tool_calls": 44,
+    "raw_prediction_unique_count": 2,
+    "raw_prediction_modes": [
+      {
+        "count": 52,
+        "request": {
+          "context_operation": "no_change",
+          "frames": [],
+          "program": null
+        }
+      },
+      {
+        "count": 41,
+        "request": {
+          "context_operation": "start_task",
+          "frames": [],
+          "program": null
+        }
+      }
+    ],
+    "edge": {
+      "combined_p95_ms": 61.48028781075006,
+      "peak_rss_mb": 282.8046875,
+      "checkpoint_load_ms": 1039.548601000007
+    }
+  },
+  "copy_probe_004": {
+    "architecture": "schema_copy_v1",
+    "parameters": 34540,
+    "shadow_execution_equivalent_rate": 0.5268817204301075,
+    "shadow_relative_gain": -0.3870967741935484,
+    "shadow_missing_tool_calls": 44,
+    "raw_prediction_unique_count": 1,
+    "raw_prediction_mode": {
+      "count": 93,
+      "request": {
+        "context_operation": "replace_target",
+        "frames": [],
+        "program": null
+      }
+    },
+    "edge": {
+      "combined_p95_ms": 61.887579286001106,
+      "peak_rss_mb": 310.953125,
+      "checkpoint_load_ms": 1023.527128000012
+    }
+  },
+  "cross_family": {
+    "raw_predictions_identical_turns": 0,
+    "selected_final_request_identical_turns": 93,
+    "shadow_runtime_metrics_identical_turns": 93,
+    "diagnosis": "backbone_changed_but_empty_frame_behavioral_collapse_persisted",
+    "decision": "stop_backbone_hopping_and_test_training_objective"
+  },
+  "interpretation": {
+    "teacher_train_frame_distribution": {
+      "zero_frames": 5,
+      "one_frame": 124,
+      "two_frames": 7,
+      "three_frames": 7,
+      "four_frames": 1
+    },
+    "teacher_train_nonempty_frame_rate": 0.9652777777777778,
+    "finding": "Despite 139 of 144 teacher targets containing one or more frames, both independently parameterized autoregressive families decoded empty frames on every heldout turn.",
+    "next_probe": "same Needle architecture/data/cohort with action-weighted RequestIR supervision"
+  },
+  "limits": [
+    "This diagnoses a shared failure mode under the current byte-level autoregressive teacher-distillation objective.",
+    "It does not prove that either architecture cannot work under a different objective or representation.",
+    "Production authority remained unchanged and selected the deterministic repair on all 93 turns."
+  ]
+}
