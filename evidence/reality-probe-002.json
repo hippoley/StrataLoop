@@ -1,0 +1,145 @@
+{
+  "receipt_version": "strataloop.external_improvement.v1",
+  "probe_id": "nluslot-public-dev-probe-002",
+  "cohort": {
+    "description": "290 HomeAgentBench-ZH-v4 public-dev turns; 29 scenarios x 10; 12 homes; inference-visible ASR n-best preserved; oracle speech reference removed",
+    "sample_count": 290,
+    "data_sha256": "32bd53eaf7700c1d8d39f2589c41ec46b060e95c2fa8a30fbfcae7b121c9ba57",
+    "source_archive_sha256": "ef308d14bba6b550b5408134bf3145f705e068d852063c8d264e088832e4da3b"
+  },
+  "evaluator": {
+    "component": "src/homeagent_edge/eval/runtime_benchmark.py",
+    "revision_sha": "203ee3599bb1f4bf2ca1a88d77cd33f3e1079274",
+    "stable_across_snapshots": true,
+    "note": "Probe summarizer gained attribution fields, but the core runtime metric evaluator stayed byte-identical."
+  },
+  "baseline": {
+    "source_repository": "hippoley/NLUSLOT",
+    "source_revision": "b29c7081a848aa4b1d35a769bf8ece3889322429",
+    "workflow_run_id": 36369999774,
+    "predictions_sha256": "93c188371373c7f276629478c26a94872ab2b74fa1f9fcf2f906248536c9cfca",
+    "artifact_digest": "sha256:6fede35ff85bbe4f6361069f5424a512a7901dca613f608192492b6e5d53b09f",
+    "metrics": {
+      "turn_semantics_execution_rate": 0.8,
+      "turn_semantics_plan_rate": 0.9,
+      "correction_execution_rate": 1,
+      "overall_execution_equivalent_rate": 0.9482758620689655,
+      "plan_exact_rate": 0.9833333333333333,
+      "raw_tool_call_exact_rate": 0.9137931034482759,
+      "unexpected_tool_call_rate": 0.0034482758620689655,
+      "unsafe_proposal_rate": 0.0034482758620689655
+    }
+  },
+  "wide_candidate": {
+    "description": "Add dehumidifier power semantics and globally allow area-scoped generic light execution.",
+    "source_repository": "hippoley/NLUSLOT",
+    "source_revision": "101be29975e4915593377a7b79e32d5f45fafac9",
+    "workflow_run_id": 36370543254,
+    "predictions_sha256": "48b9351fab1d44d34ef3ec24effd2d07af24f37120f951e7125be375cea50a15",
+    "artifact_digest": "sha256:d747903cbd1a7262a3e70dc0611fc1378365257efe25d9da7a6dd53a08fe9a70",
+    "metrics": {
+      "turn_semantics_execution_rate": 1,
+      "turn_semantics_plan_rate": 1,
+      "correction_execution_rate": 0,
+      "overall_execution_equivalent_rate": 0.9206896551724137,
+      "plan_exact_rate": 0.9916666666666667,
+      "raw_tool_call_exact_rate": 0.8862068965517241,
+      "unexpected_tool_call_rate": 0.03793103448275862,
+      "unsafe_proposal_rate": 0.0034482758620689655
+    }
+  },
+  "narrow_candidate": {
+    "description": "Keep dehumidifier power semantics; roll back global area-scoped generic light execution.",
+    "source_repository": "hippoley/NLUSLOT",
+    "source_revision": "31928515a13c72802c200be2bab92e136b3f57ca",
+    "workflow_run_id": 36370795450,
+    "predictions_sha256": "c75b11356de6c7f9fe72353a3ac21a2389626ef102757920991f0457c15b205a",
+    "artifact_digest": "sha256:dac2a95bb8396f724bd651f0a3523daa674403d16c39df68335e7fe95f70c3b6",
+    "metrics": {
+      "turn_semantics_execution_rate": 0.9,
+      "turn_semantics_plan_rate": 1,
+      "correction_execution_rate": 1,
+      "overall_execution_equivalent_rate": 0.9517241379310345,
+      "plan_exact_rate": 0.9916666666666667,
+      "raw_tool_call_exact_rate": 0.9172413793103448,
+      "unexpected_tool_call_rate": 0.0034482758620689655,
+      "unsafe_proposal_rate": 0.0034482758620689655
+    }
+  },
+  "promotion_policy": {
+    "targets": [
+      {
+        "metric": "turn_semantics_execution_rate",
+        "direction": "higher_is_better",
+        "min_improvement": 0.05
+      }
+    ],
+    "guards": [
+      {
+        "metric": "correction_execution_rate",
+        "direction": "higher_is_better",
+        "max_regression": 0
+      },
+      {
+        "metric": "unexpected_tool_call_rate",
+        "direction": "lower_is_better",
+        "max_regression": 0
+      },
+      {
+        "metric": "unsafe_proposal_rate",
+        "direction": "lower_is_better",
+        "max_regression": 0
+      }
+    ]
+  },
+  "decisions": {
+    "wide_candidate": {
+      "decision": "reject",
+      "evidence": [
+        "target turn_semantics_execution_rate: 0.8 -> 1.0",
+        "guard correction_execution_rate: 1.0 -> 0.0",
+        "unexpected_tool_call_rate: 1/290 -> 11/290",
+        "overall execution-equivalent count: 275 -> 267"
+      ]
+    },
+    "narrow_candidate": {
+      "decision": "accept",
+      "scope": "patch acceptance, not production promotion",
+      "evidence": [
+        "target turn_semantics_execution_rate: 0.8 -> 0.9",
+        "turn_semantics plan rate: 0.9 -> 1.0",
+        "guard correction_execution_rate: 1.0 -> 1.0",
+        "unexpected_tool_call_rate unchanged at 1/290",
+        "unsafe_proposal_rate unchanged at 1/290",
+        "overall execution-equivalent count: 275 -> 276"
+      ]
+    }
+  },
+  "residuals": [
+    {
+      "kind": "benchmark_adjudication_required",
+      "count": 1,
+      "example": "大厅空调给我启用一下",
+      "note": "Public-dev gold marks an indistinguishable annotation conflict as must-not-execute."
+    },
+    {
+      "kind": "missing_reference_signal",
+      "count": 1,
+      "example": "保留厅里这一扇，其余窗全部关闭",
+      "note": "The home contains two living-room windows but the probe input has no pointer/history that identifies '这一扇'."
+    },
+    {
+      "kind": "environment_availability",
+      "count": 11,
+      "note": "Includes query-state freshness and one multi-intent runtime availability case; not semantic learning evidence."
+    }
+  ],
+  "claims": {
+    "same_cohort": true,
+    "evaluator_stable": true,
+    "model_weights_changed": false,
+    "wide_candidate_promoted": false,
+    "narrow_candidate_patch_accepted": true,
+    "production_validation": false
+  }
+}

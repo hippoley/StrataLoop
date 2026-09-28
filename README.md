@@ -60,6 +60,33 @@ The adapter is implemented and API-tested, but a real GEPA optimization run stil
 
 See [`docs/EXPERIMENT-002-GEPA.md`](docs/EXPERIMENT-002-GEPA.md).
 
+## First real patch rejection
+
+Reality Probe 002 expands the external NLUSLOT evidence to **290 public-dev
+turns, 29 scenarios, and 12 homes**. It produced the first real case where a
+local improvement had to be rolled back:
+
+```text
+wide candidate
+target slice:      8/10 -> 10/10
+correction guard: 10/10 ->  0/10
+unexpected calls:  1/290 -> 11/290
+decision: REJECT
+
+narrow candidate
+target slice:      8/10 ->  9/10
+correction guard: 10/10 -> 10/10
+unexpected calls:  1/290 ->  1/290
+decision: ACCEPT
+```
+
+`PromotionGate` now makes that rule executable: target gains cannot override
+held-out guard regressions, and changed cohorts/evaluators become
+`INCOMPARABLE` rather than a fake capability delta.
+
+See [`docs/EXPERIMENT-007-REALITY-PROBE-002.md`](docs/EXPERIMENT-007-REALITY-PROBE-002.md)
+and [`evidence/reality-probe-002.json`](evidence/reality-probe-002.json).
+
 ## First external Reality Delta
 
 StrataLoop is now driven by a fixed 29-scenario public-dev probe from the
