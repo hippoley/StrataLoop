@@ -1,0 +1,77 @@
+"""SQLite reference: serialize revocation and a database-local consumption record.
+
+Not a remote actuator, authorization service, or distributed transaction.
+Each operation owns a connection and a BEGIN IMMEDIATE transaction.
+"""
+import json
+import sqlite3
+from contextlib import contextmanager
+from .scoped_sat import verify, digest, validate_formula
+
+
+class KnowledgeStore:
+    def __init__(self, path):
+        self.path = str(path)
+        with self.transaction() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS context (id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER NOT NULL, payload TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS revoked (digest TEXT PRIMARY KEY)")
+            db.execute("CREATE TABLE IF NOT EXISTS consumption (request_id TEXT PRIMARY KEY, epoch INTEGER NOT NULL, receipt TEXT NOT NULL)")
+
+    @contextmanager
+    def transaction(self):
+        db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            yield db
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def set_context(self, *, n, base, assumptions):
+        validate_formula(n, base)
+        validate_formula(n, [assumptions])
+        payload = json.dumps({"n": n, "base": base, "assumptions": assumptions}, sort_keys=True)
+        with self.transaction() as db:
+            db.execute("INSERT INTO context VALUES(1,1,?) ON CONFLICT(id) DO UPDATE SET epoch=epoch+1,payload=excluded.payload", (payload,))
+
+    def revoke(self, receipt):
+        with self.transaction() as db:
+            cur = db.execute("INSERT OR IGNORE INTO revoked VALUES(?)", (digest(receipt),))
+            if cur.rowcount:
+                db.execute("UPDATE context SET epoch=epoch+1 WHERE id=1")
+
+    def _check(self, db, receipt):
+        row = db.execute("SELECT epoch,payload FROM context WHERE id=1").fetchone()
+        if row is None:
+            return {"decision": "missing_context"}
+        epoch, payload = row
+        revoked = {r[0] for r in db.execute("SELECT digest FROM revoked")}
+        return {**verify(receipt, **json.loads(payload), revoked=revoked), "epoch": epoch}
+
+    def inspect(self, receipt):
+        with self.transaction() as db:
+            return self._check(db, receipt)
+
+    def consume(self, receipt, *, expected_epoch, request_id):
+        """Atomically recheck and record a local effect; no external callback."""
+        if type(expected_epoch) is not int or expected_epoch < 1 or not isinstance(request_id, str) or not request_id.strip():
+            return {"decision": "invalid"}
+        with self.transaction() as db:
+            result = self._check(db, receipt)
+            if result["decision"] != "valid_witness":
+                return result
+            if result["epoch"] != expected_epoch:
+                return {"decision": "stale_epoch", "epoch": result["epoch"]}
+            identity = result["receipt_sha256"]
+            old = db.execute("SELECT epoch,receipt FROM consumption WHERE request_id=?", (request_id,)).fetchone()
+            if old is not None:
+                return {"decision": "already_consumed" if old == (expected_epoch, identity) else "request_conflict"}
+            db.execute("INSERT INTO consumption VALUES(?,?,?)", (request_id, expected_epoch, identity))
+            return {"decision": "consumed", "epoch": expected_epoch, "receipt_sha256": identity}
+
+    def count(self):
+        with self.transaction() as db:
+            return db.execute("SELECT count(*) FROM consumption").fetchone()[0]
