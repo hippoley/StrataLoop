@@ -27,7 +27,7 @@ def mixed_stream(seed, families=8, turns=24):
 
 def run(tasks, mode):
     from pysat.solvers import Glucose3
-    if mode not in MODES:
+    if mode not in (*MODES, "compatible_assumptions"):
         raise ValueError("unknown mode")
     active = None
     solver = None
@@ -55,7 +55,9 @@ def run(tasks, mode):
                     attempt = True
                 else:
                     same = previous == t["assumptions"]
-                    if mode == "same_assumptions":
+                    if mode == "compatible_assumptions":
+                        attempt = all(bool(cache[abs(a)-1]) == (a > 0) for a in t["assumptions"])
+                    elif mode == "same_assumptions":
                         attempt = same
                     else:
                         wins, trials = stats[same]
