@@ -52,7 +52,7 @@ def verify_witness(task, witness):
 
 def run(stream, mode, solver_name="g3"):
     from pysat.solvers import Solver
-    if mode not in ("fresh", "incremental", "incremental_cache"):
+    if mode not in ("fresh", "incremental", "incremental_cache", "cache_single_check"):
         raise ValueError("unknown mode")
     active = None
     active_base = None
@@ -72,7 +72,7 @@ def run(stream, mode, solver_name="g3"):
             elif task["base"] != active_base:
                 raise ValueError("base changed within incremental family")
             before = solver.accum_stats()
-            hit = mode == "incremental_cache" and cache is not None and verify_witness(task, cache)
+            hit = mode in ("incremental_cache", "cache_single_check") and cache is not None and verify_witness(task, cache)
             if hit:
                 witness = cache
             else:
@@ -80,9 +80,9 @@ def run(stream, mode, solver_name="g3"):
                     raise RuntimeError("expected SAT instance")
                 assignment = {abs(v): int(v > 0) for v in solver.get_model()}
                 witness = [assignment.get(i, 0) for i in range(1, task["n"]+1)]
-            if not verify_witness(task, witness):
+            if not (mode == "cache_single_check" and hit) and not verify_witness(task, witness):
                 raise RuntimeError("invalid certificate")
-            if mode == "incremental_cache":
+            if mode in ("incremental_cache", "cache_single_check"):
                 cache = witness
             after = solver.accum_stats()
             rows.append({"id": task["id"], "witness": witness, "cache_hit": bool(hit),

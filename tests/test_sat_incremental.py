@@ -11,6 +11,21 @@ class StreamTests(unittest.TestCase):
             self.assertEqual(tasks[0]["assumptions"] == tasks[1]["assumptions"], regime == "stable")
 
     @unittest.skipUnless(importlib.util.find_spec("pysat"), "optional python-sat")
+    def test_single_check_preserves_witness_and_hit_semantics(self):
+        from unittest.mock import patch
+        from strataloop import sat_incremental
+        for regime in ("stable", "drift", "independent"):
+            tasks = generate_stream(n=12, families=1, turns=4, regime=regime)
+            with patch.object(sat_incremental, "verify_witness", wraps=verify_witness) as old:
+                a = run(tasks, "incremental_cache")
+            with patch.object(sat_incremental, "verify_witness", wraps=verify_witness) as new:
+                b = run(tasks, "cache_single_check")
+            self.assertEqual(a["rows"], b["rows"])
+            self.assertEqual(a["solver_calls"], b["solver_calls"])
+            self.assertEqual(old.call_count - new.call_count, sum(r["cache_hit"] for r in b["rows"]))
+            self.assertTrue(all(verify_witness(task, row["witness"]) for task, row in zip(tasks, b["rows"])))
+
+    @unittest.skipUnless(importlib.util.find_spec("pysat"), "optional python-sat")
     def test_native_solver_controls(self):
         for regime, expected in (("stable", 3), ("drift", 0), ("independent", 0)):
             tasks = generate_stream(n=12, families=1, turns=4, regime=regime)

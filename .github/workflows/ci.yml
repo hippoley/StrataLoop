@@ -47,3 +47,9 @@ jobs:
           name: sat-incremental-report
           path: sat-incremental.json
           if-no-files-found: error
+      - run: python tools/sat_cache_ablation.py > sat-cache-ablation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sat-cache-ablation-report
+          path: sat-cache-ablation.json
+          if-no-files-found: error
