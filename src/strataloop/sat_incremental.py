@@ -66,7 +66,7 @@ def run(stream, mode, solver_name="g3"):
                 if solver is not None:
                     solver.delete()
                     solver = None
-                solver = Solver(name=solver_name, bootstrap_with=task["base"])
+                solver = Solver(name=solver_name, bootstrap_with=task["base"], incr=(mode != "fresh"))
                 active, active_base = task["family"], task["base"]
                 cache = None
             elif task["base"] != active_base:

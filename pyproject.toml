@@ -18,6 +18,7 @@ classifiers = [
 
 [project.optional-dependencies]
 gepa = ["dspy>=3.4.0,<4"]
+sat = ["python-sat==1.8.dev30"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
