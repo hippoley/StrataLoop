@@ -1,0 +1,36 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "a7a9f324754647c61cbd5c1778067f8db3e36f21",
+    "run_id": 46860997604,
+    "job_id": 143389941384,
+    "artifact_id": 15592129975,
+    "artifact_zip_sha256": "30ac835dc116a546e0a0e95ebcdf289ed06f21f46b2d39f66415af92e8452056",
+    "scope": "CI log observations, archive not independently downloaded"
+  },
+  "median_total_with_audit_ns": {
+    "1103": {
+      "direct": 52604764,
+      "fixed": 286049133,
+      "evolving": 284184664
+    },
+    "1201": {
+      "direct": 62968915,
+      "fixed": 257958210,
+      "evolving": 257425266
+    },
+    "1301": {
+      "direct": 62395183,
+      "fixed": 257677375,
+      "evolving": 259314653
+    }
+  },
+  "audit_completed": 486,
+  "decision": "reject_current_evolving_genome_for_deployment",
+  "limits": [
+    "three trials per seed",
+    "synthetic planted SAT",
+    "fixed comparator discards search",
+    "audit completion only in summary"
+  ]
+}
