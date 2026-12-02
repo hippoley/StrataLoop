@@ -80,4 +80,5 @@ jobs:
           node-version: "22"
       - run: python -m pip install -e .
       - run: python -m unittest discover -s tests -p test_scoped_conformance.py -v
+      - run: python -m unittest discover -s tests -p test_scoped_wire.py -v
       - run: node conformance/scoped_sat/verify.mjs

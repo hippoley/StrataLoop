@@ -56,3 +56,30 @@ def verify(receipt, *, n, base, assumptions, revoked):
         return {"decision": "valid_witness", "receipt_sha256": identity}
     except (ValueError, TypeError, OverflowError, RecursionError):
         return {"decision": "invalid"}
+
+
+MAX_WIRE_BYTES = 1_000_000
+
+
+def verify_wire(raw):
+    """Restricted canonical ASCII JSON envelope, not a generic JSON parser.
+
+    Context must be supplied by a trusted caller; this combined envelope is
+    a conformance transport, never an authorization request from a producer.
+    """
+    try:
+        if type(raw) is not bytes or len(raw) > MAX_WIRE_BYTES:
+            raise ValueError("invalid wire size/type")
+        value = json.loads(raw.decode("ascii"))
+        if json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii") != raw:
+            raise ValueError("noncanonical wire")
+        if type(value) is not dict or set(value) != {"receipt", "context"}:
+            raise ValueError("invalid envelope")
+        ctx = value["context"]
+        if type(ctx) is not dict or set(ctx) != {"n", "base", "assumptions", "revoked"}:
+            raise ValueError("invalid context")
+        if type(ctx["revoked"]) is not list or not all(_hex(x) for x in ctx["revoked"]):
+            raise ValueError("invalid revocations")
+        return verify(value["receipt"], **{**ctx, "revoked": set(ctx["revoked"])})
+    except (ValueError, TypeError, OverflowError, RecursionError):
+        return {"decision": "invalid"}

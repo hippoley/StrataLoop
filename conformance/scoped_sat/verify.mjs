@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const canonical = v => Array.isArray(v) ? '[' + v.map(canonical).join(',') + ']' :
   v !== null && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}' : JSON.stringify(v);
 const digest = v => createHash('sha256').update(canonical(v), 'utf8').digest('hex');
-const hex = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x);
+const hex = x => typeof x === 'string' && x.length === 64 && /^[a-f0-9]{64}$/.test(x);
 const keys = (o, ks) => o !== null && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).sort().join(',') === ks;
 const validClause = (c,n) => Array.isArray(c) && c.every(x => Number.isSafeInteger(x) && Math.abs(x)>=1 && Math.abs(x)<=n);
 const sat = (clauses,a) => clauses.every(c => c.some(x => (a[Math.abs(x)-1]===1)===(x>0)));
@@ -26,3 +26,16 @@ export function verify(r, ctx) {
 const vectors=JSON.parse(readFileSync(new URL('./vectors.json',import.meta.url),'utf8'));
 for(const v of vectors) assert.deepEqual(verify(v.receipt,v.context),v.expected,v.name);
 console.log('Node conformance:',vectors.length,'vectors passed');
+
+export function verifyWire(raw) {
+  try {
+    if (!Buffer.isBuffer(raw) || raw.length > 1000000 || raw.some(b=>b>127)) throw Error('wire');
+    const input=raw.toString('ascii');
+    const value=JSON.parse(input);
+    if (canonical(value)!==input || !keys(value,'context,receipt') || !keys(value.context,'assumptions,base,n,revoked')) throw Error('wire');
+    return verify(value.receipt,value.context);
+  } catch { return {decision:'invalid'}; }
+}
+const wireVectors=JSON.parse(readFileSync(new URL('./wire-vectors.json',import.meta.url),'utf8'));
+for(const v of wireVectors) assert.deepEqual(verifyWire(Buffer.from(v.raw_hex,'hex')),v.expected,v.name);
+console.log('Node wire conformance:',wireVectors.length,'vectors passed');
