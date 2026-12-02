@@ -123,19 +123,19 @@ class RealityRouter:
                 "so additional learning cannot demonstrate positive Reality Delta",
             )
 
-        if diagnosis.semantic_failures:
-            return RealityDecision(
-                RealityAction.LEARN,
-                f"{diagnosis.semantic_failures} semantic failure(s) remain after "
-                "measurement, runtime, adapter, and supervision causes were excluded",
-            )
-
         if diagnosis.environment_gaps:
             return RealityDecision(
                 RealityAction.RESTORE_ENVIRONMENT,
                 f"{diagnosis.environment_gaps} case(s) lack the environment/state "
                 "evidence needed to judge execution",
                 (RealityAction.EXPAND_PROBE,),
+            )
+
+        if diagnosis.semantic_failures:
+            return RealityDecision(
+                RealityAction.LEARN,
+                f"{diagnosis.semantic_failures} semantic failure(s) remain after "
+                "measurement, runtime, adapter, and supervision causes were excluded",
             )
 
         if not diagnosis.production_verified:
