@@ -1,0 +1,401 @@
+[
+  {
+    "name": "valid",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "valid_witness",
+      "receipt_sha256": "3b027572414c12c2b1fed45dbca128bbedf6aab5b4948bff86b28bf4e9f312ec"
+    }
+  },
+  {
+    "name": "compatible change",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        2
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "valid_witness",
+      "receipt_sha256": "3b027572414c12c2b1fed45dbca128bbedf6aab5b4948bff86b28bf4e9f312ec"
+    }
+  },
+  {
+    "name": "conflict",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        -1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "incompatible"
+    }
+  },
+  {
+    "name": "revocation precedes conflict",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        -1
+      ],
+      "revoked": [
+        "3b027572414c12c2b1fed45dbca128bbedf6aab5b4948bff86b28bf4e9f312ec"
+      ]
+    },
+    "expected": {
+      "decision": "revoked",
+      "receipt_sha256": "3b027572414c12c2b1fed45dbca128bbedf6aab5b4948bff86b28bf4e9f312ec"
+    }
+  },
+  {
+    "name": "changed base",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "scope_mismatch"
+    }
+  },
+  {
+    "name": "forged assignment",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        0
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid_witness"
+    }
+  },
+  {
+    "name": "boolean assignment",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        true,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "malformed digest",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "bad",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "zero literal",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        0
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "out of range",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        3
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "unknown field",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ],
+      "extra": 1
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "bad revocation",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "d0217601bfda8c7721be694a778b3fe2fb8f7f0e7e420cacdb42848bed8e64db",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        [
+          1,
+          2
+        ],
+        [
+          -1,
+          2
+        ]
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": [
+        "bad"
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "empty clause",
+    "receipt": {
+      "schema": "strataloop.scoped-sat.v0.1",
+      "base_sha256": "6f91389db1d25a293ce6659a68844adb81fa5d2d8107cfeb78548a5b2071613b",
+      "assignment": [
+        1,
+        1
+      ]
+    },
+    "context": {
+      "n": 2,
+      "base": [
+        []
+      ],
+      "assumptions": [
+        1
+      ],
+      "revoked": []
+    },
+    "expected": {
+      "decision": "invalid_witness"
+    }
+  }
+]
