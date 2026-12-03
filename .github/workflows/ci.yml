@@ -133,3 +133,10 @@ jobs:
           name: related-graph-report
           path: related-graph.json
           if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_graph_incremental.py -v
+      - run: python -m strataloop.graph_incremental > graph-incremental.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-incremental-report
+          path: graph-incremental.json
+          if-no-files-found: error

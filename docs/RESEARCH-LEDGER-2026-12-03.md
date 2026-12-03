@@ -18,6 +18,8 @@ or claim of RSI, novelty, production readiness or external adoption.
 
 | Graph coloring #100 | one-shot costs 12.51–15.54% more than direct | reject for this workload | [receipt](../evidence/graph-transfer-ci100.json) |
 
+| Related graph #102 | conditional reuse/repair benefits; independent streams lose | retain as baseline; native incremental comparison needed | [receipt](../evidence/related-graph-ci102.json) |
+
 ## User-story status
 
 US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
