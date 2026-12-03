@@ -9,6 +9,7 @@ from statistics import median
 from time import perf_counter_ns
 from .related_graph import stream, valid, dsatur, run
 from .sat_probe import digest
+from .witness_transfer import Graph, transfer
 
 MODES=("incremental","witness","hybrid","repair")
 
@@ -26,19 +27,24 @@ def solve_stream(tasks, mode):
         clauses.extend([[-vs[i],-vs[j]] for i in range(3) for j in range(i+1,3)])
     selectors={}
     prior=None
+    prior_graph=None
     rows=[]
     with Solver(name="g3",bootstrap_with=clauses,incr=True) as solver:
         for task in tasks:
             if task["n"]!=n:
                 raise ValueError("variable universe changed")
-            hit=mode!="incremental" and valid(task,prior)
+            graph=Graph(n, tuple(tuple(e) for e in task["edges"]))
+            candidate=None
+            if mode!="incremental" and prior_graph is not None and prior is not None:
+                candidate=transfer(prior_graph, graph, prior, task.get("mapping_from_previous", tuple(range(n))))
+            hit=candidate is not None
             repaired=False
             solved=False
             if hit:
-                colors=list(prior)
+                colors=list(candidate)
             else:
                 colors=None
-                if mode=="hybrid" and prior is not None:
+                if mode=="hybrid" and prior is not None and "mapping_from_previous" not in task:
                     # Fixed budget proxy: only attempt local repair if at most
                     # two currently conflicting edges. No timing-based oracle.
                     conflicts=sum(prior[u]==prior[v] for u,v in task["edges"])
@@ -66,6 +72,7 @@ def solve_stream(tasks, mode):
             rows.append({"id":task["id"],"coloring":colors,"hit":hit,
                          "repaired":repaired,"solved":solved,"selectors":len(selectors)})
             prior=colors
+            prior_graph=graph
     return {"elapsed_ns":perf_counter_ns()-start,"rows":rows,
             "completed":sum(r["coloring"] is not None for r in rows)}
 
