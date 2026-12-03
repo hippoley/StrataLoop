@@ -114,3 +114,17 @@ Run 47058023329 passed ten jobs including eight meta-promotion tests. CI log med
 All deployment and final audit tasks completed; zero accepted meta promotions in 72 promoted-arm attempts. Reject v0.2 as default. These are CI log observations, not independent timing replay.
 
 New `meta_reuse.py` shares exact solver observations within one paired episode only, keyed by phase, solver, and task digest. Logical costs charge original measured solver time even on hits; physical outer wall includes lookup, digest, and orchestration. Shared samples are correlated and logical costs exclude orchestration. Selection and validation use separate local caches; deployment/audit are never cached. Four-arm experiment compares direct, task-only, unshared and shared on new seeds. Seven contract tests, results pending. This is common-subexpression elimination for a research workflow, not cross-generation learning or proof of RSI. No promotion of the mechanism without measured net benefit.
+
+### Exact meta reuse result and component composition baseline
+
+Run 47058457666 passed 11 jobs. CI log median wall times (ns):
+
+| seed | direct | task-only | unshared | shared |
+|---|---:|---:|---:|---:|
+| 8713 | 102678395 | 119015494.5 | 667759067.5 | 513408098.5 |
+| 8729 | 117471842 | 133253603 | 850586690 | 633259838.5 |
+| 8741 | 127192620 | 120336706.5 | 632286331.5 | 479254737.5 |
+
+401 cache hits across twelve shared trials. All deployment and audit tasks completed. Shared median cost improved 23–26% versus unshared but remained 3.77–5.39x direct. Retain only as a conditional optimization candidate; no promotion or RSI proof. CI log observations, no independent timing or certificate replay.
+
+New component-composition baseline uses conventional connected-component decomposition, exact locally ordered component keys, bounded LRU storage and complete target witness checks. Four arms compare fresh native SAT, persistent SAT plus witness, decomposition without storage, and decomposition with storage. Three synthetic regimes include related relocated blocks, independent blocks, and connected graphs; three seeds, four rotated repetitions, 32 tasks per cohort. No isomorphism canonicalization, persistent cross-process knowledge or general NP complexity claim. Results pending.
