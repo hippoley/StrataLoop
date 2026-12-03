@@ -8,6 +8,10 @@ StrataLoop routes agent failures to the cheapest learning mechanism that can act
 
 It is not another agent framework, prompt optimizer, memory layer, or RL trainer. StrataLoop is the control plane *between* them.
 
+## Research status (development PR #1)
+
+See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
+
 ## The question StrataLoop asks
 
 Most self-improving stacks assume the learning mechanism in advance:

@@ -1,0 +1,44 @@
+# Research ledger — 2026-12-03
+
+Development PR #1 only; main unchanged. This is an evidence index, not a release
+or claim of RSI, novelty, production readiness or external adoption.
+
+| Experiment | Observed outcome | Decision | Evidence |
+|---|---|---|---|
+| Native incremental #88 | cache slower on stable and drift | reject original cache | [receipt](../evidence/sat-incremental-ci88.json) |
+| Cache ablation #89 | single-check stable benefit, drift penalty | conditional only | [protocol](US-10C-SCOPE-COMPATIBILITY.md) |
+| Online router #90 | loses equality rule on all three seeds | reject | [receipt](../evidence/sat-adaptive-ci90.json) |
+| Scope compatibility #91 | 7.60–8.84% lower median time than native in synthetic stream | retain calibration baseline | [receipt](../evidence/sat-scope-ci91.json) |
+| Scoped consumer #93–94 | 13 semantic and 25 wire vectors across Python/Node | local conformance | [wire](SCOPED-SAT-WIRE.md) |
+| Atomic consumption #95 | five SQLite tests pass | database-local only | [contract](US-12D-ATOMIC-CONSUMPTION.md) |
+| Meta selection #96 | audit regression in two of three seeds | no promotion | [receipt](../evidence/meta-selection-ci96.json) |
+| Genome #97 | 4.09–5.40x direct cost | reject | [receipt](../evidence/genome-ci97.json) |
+| Amortization #98 | 6.67–16.05% net saving on three 128-task workloads | retain one-shot as comparator | [receipt](../evidence/amortization-ci98.json) |
+| Learning gate #99 | 1.247s training; six buckets all disabled; 3.23x direct total cost | reject | [receipt](../evidence/learning-gate-ci99.json) |
+
+## User-story status
+
+US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
+budget checks, resource authenticity open; US-04 portable comparison, baseline
+binding and independent replay open; US-05 GEPA interface only; US-06 public-dev
+trajectories, production evidence open; US-07 hardware measurements open;
+US-08 longitudinal habits open; US-09 negative learned-weights result retained.
+US-10 synthetic SAT controls passed, external hard benchmark open.
+US-11 RSI not demonstrated. US-12A/B/C local conformance passed;
+US-12D database-local consumption passed; US-12E cross-repository integration
+and US-12F non-author reproduction open.
+
+RSI-01/02/03 bounded synthetic solver selection; RSI-04 finite genome evolution
+executed with negative net return; RSI-05 gate learning executed with negative
+net return; RSI-06 no recursive net benefit; RSI-07 external family/scale
+transfer open; RSI-08 independent reproduction open.
+
+## Next falsifiable step
+
+Stop tuning the six-bucket gate. Test structural transfer to a distinct NP
+family with a fixed solver portfolio and explicit discovery costs.
+Keep the threshold as a comparator, not a promoted policy. Require identical
+completion and verified witnesses before time comparisons. No learning from
+evaluation outcomes. Existing reports are CI log observations; archive hashes
+where present are uploader-reported, not independently validated. No claim of
+third-party reliance. No merge or publication authorized by this record.

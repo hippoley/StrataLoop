@@ -119,3 +119,10 @@ jobs:
           name: learning-gate-report
           path: learning-gate.json
           if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_graph_transfer.py -v
+      - run: python -m strataloop.graph_transfer > graph-transfer.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-transfer-report
+          path: graph-transfer.json
+          if-no-files-found: error
