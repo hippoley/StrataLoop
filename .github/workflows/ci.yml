@@ -308,3 +308,27 @@ jobs:
           name: negative-knowledge-report
           path: negative-knowledge.json
           if-no-files-found: error
+
+  historical-evidence:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m unittest discover -s tests -p test_evidence_compiler.py -v
+      - name: Retrieve pinned historical artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15696053942/zip > historical.zip
+      - run: python -m strataloop.historical_evidence historical.zip > historical-receipt.json
+      - run: python -c 'import json; r=json.load(open("historical-receipt.json")); assert r["receipt"]["verified_certificates"]==7200; assert r["decision"]["avoid_repeating"]==["bounded","proposal","vf2pp"]; assert r["decision"]["execution_authorized"] is False; print(r["decision"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-historical-evidence
+          path: historical-receipt.json
+          if-no-files-found: error
