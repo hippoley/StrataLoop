@@ -82,3 +82,7 @@ wins (at least 10% faster than runner-up) allow bounded skipping, with periodic
 rechecks. These thresholds are heuristic and uncalibrated; no guarantee of
 net savings or robustness to distribution shifts. No deployment feedback or
 production promotion. New results pending.
+
+## Meta harness v0.1
+
+Bounded task/meta policy experiment inspired by dual-level improvement and staged evaluation. The executable solver choice and candidate-generator breadth/direction are represented by immutable typed policies. Screening deduplicates solver candidates, validation uses separate cohorts, deployment and final audit do not update policy. Meta generator changes are heuristic reactions to screening/validation outcomes, not independently promoted meta improvements. Compare direct, frozen, task-only and meta arms; charge discovery, deployment and audit. Six stages, three seed groups, four rotated repetitions. No claim of reproducing any external paper, arbitrary program evolution, statistically significant gains or RSI. See `src/strataloop/meta_harness.py` and `tests/test_meta_harness.py`. Results pending.
