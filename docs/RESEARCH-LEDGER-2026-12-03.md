@@ -100,3 +100,17 @@ Run 47057306776 completed nine jobs. CI-reported median total costs (ns, includi
 All deployment and audit cohorts completed. Meta lost to task-only in all three seeds. Reject v0.1 promotion. These are CI log observations, not independent timing or certificate replay.
 
 v0.2 (`meta_promotion.py`) compares incumbent and challenger generators on two paired inner learning episodes, alternating execution order, then two disjoint validation episodes. Promotion requires complete deployment outcomes and >=5% measured episode savings on every pair. All search/validation cost remains in outer total. Direct, task-only, meta-frozen and meta-promoted controls use identical outer deployment/audit cohorts. The threshold is heuristic; meta mutations are still finite, manually defined, and selection cost can outweigh any savings. No external benchmark or recursive net benefit established. Eight contract tests include positive synthetic promotion and validation rejection; real SAT results pending.
+
+### Meta promotion v0.2 negative result; exact evaluation reuse v0.1
+
+Run 47058023329 passed ten jobs including eight meta-promotion tests. CI log medians (ns, including audit):
+
+| seed | direct | task-only | meta-frozen | meta-promoted |
+|---|---:|---:|---:|---:|
+| 8617 | 90913101.5 | 97229164 | 440710031.5 | 498167036 |
+| 8629 | 83280962.5 | 84608640 | 461225688.5 | 458990597 |
+| 8641 | 102011953 | 112729838.5 | 580250500 | 596893746 |
+
+All deployment and final audit tasks completed; zero accepted meta promotions in 72 promoted-arm attempts. Reject v0.2 as default. These are CI log observations, not independent timing replay.
+
+New `meta_reuse.py` shares exact solver observations within one paired episode only, keyed by phase, solver, and task digest. Logical costs charge original measured solver time even on hits; physical outer wall includes lookup, digest, and orchestration. Shared samples are correlated and logical costs exclude orchestration. Selection and validation use separate local caches; deployment/audit are never cached. Four-arm experiment compares direct, task-only, unshared and shared on new seeds. Seven contract tests, results pending. This is common-subexpression elimination for a research workflow, not cross-generation learning or proof of RSI. No promotion of the mechanism without measured net benefit.
