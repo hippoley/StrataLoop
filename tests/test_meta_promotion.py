@@ -53,3 +53,38 @@ class MetaPromotionTests(unittest.TestCase):
         self.assertEqual(r["total_ns"],30)
         self.assertEqual(r["completed"],2)
         self.assertTrue(all(g["selection"] is None for g in r["ledger"]))
+
+
+    def test_promotion_requires_separate_validation(self):
+        # Generation zero: wider exploration costs more and is rejected.
+        # Generation one: reverse direction finds g4; its inner learning
+        # episode has lower cost than the forward direction on both splits.
+        def evaluator(solver, tasks):
+            ns = 1 if solver == "g4" else 100
+            self.tick += ns
+            return {"solver": solver, "completed": len(tasks), "elapsed_ns": ns}
+
+        stages = [([self.data]*2, [self.data]*2, self.data)]*2
+        result = run_arm("meta_promoted", stages, [4], evaluator, self.clock)
+        self.assertFalse(result["ledger"][0]["meta_promoted"])
+        self.assertTrue(result["ledger"][1]["selection"]["passed"])
+        self.assertTrue(result["ledger"][1]["validation"]["passed"])
+        self.assertTrue(result["ledger"][1]["meta_promoted"])
+        self.assertEqual(result["final_policy"]["direction"], -1)
+        frozen = run_arm("meta_frozen", stages, [4], evaluator, self.clock)
+        self.assertEqual(frozen["final_policy"]["direction"], 1)
+
+    def test_meta_validation_failure_retains_incumbent(self):
+        validation_data = ([11], [12], [13])
+
+        def evaluator(solver, tasks):
+            ns = 1 if solver == "g4" and tasks[0] < 10 else 100
+            self.tick += ns
+            return {"solver": solver, "completed": len(tasks), "elapsed_ns": ns}
+
+        stages = [([self.data]*2, [validation_data]*2, self.data)]*2
+        result = run_arm("meta_promoted", stages, [4], evaluator, self.clock)
+        self.assertTrue(result["ledger"][1]["selection"]["passed"])
+        self.assertFalse(result["ledger"][1]["validation"]["passed"])
+        self.assertFalse(result["ledger"][1]["meta_promoted"])
+        self.assertEqual(result["final_policy"]["direction"], 1)
