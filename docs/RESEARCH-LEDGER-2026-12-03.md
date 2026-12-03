@@ -24,6 +24,8 @@ or claim of RSI, novelty, production readiness or external adoption.
 
 | Historical archive #104 | downloaded ZIP digest matched; 18,432 certificates independently checked | certificate replay only | [receipt](../evidence/graph-archive-audit-ci104.json) |
 
+| Cross-repository consumer | AECI Node verifier checks 18,432 historical certificates, 4 local tests pass | private same-owner data interoperability; no execution authority | [receipt](../evidence/aeci-consumption-ci104.json) |
+
 ## User-story status
 
 US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
@@ -33,8 +35,7 @@ trajectories, production evidence open; US-07 hardware measurements open;
 US-08 longitudinal habits open; US-09 negative learned-weights result retained.
 US-10 synthetic SAT controls passed, external hard benchmark open.
 US-11 RSI not demonstrated. US-12A/B/C local conformance passed;
-US-12D database-local consumption passed; US-12E cross-repository integration
-and US-12F non-author reproduction open.
+US-12D database-local consumption passed; US-12E same-owner offline cross-repository replay implemented and locally verified (AECI draft PR #54); production integration and US-12F non-author reproduction open.
 
 RSI-01/02/03 bounded synthetic solver selection; RSI-04 finite genome evolution
 executed with negative net return; RSI-05 gate learning executed with negative

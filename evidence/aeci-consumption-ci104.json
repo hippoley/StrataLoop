@@ -1,0 +1,39 @@
+{
+  "schema": "strataloop.cross-repository-consumption.v0.1",
+  "producer": {
+    "repo": "hippoley/StrataLoop",
+    "revision": "530945e3ab0506ff80b9cd2ad73b1f301ffe8a74",
+    "run_id": 47021861050,
+    "artifact_id": 15679071799,
+    "zip_sha256": "aeaf4af86225ac5fce6cd5d079f0b488d9d38e960d5062faee0e7d56e7d0cbc4",
+    "report_sha256": "9d068436f80c5a64b309727b02a32a62e51bb8107da4d4ab7c8d7e9d56ca882e"
+  },
+  "consumer": {
+    "repo": "hippoley/Agent-Execution-Conformance-Infrastructure",
+    "pr": 54,
+    "implementation_revision": "24f5536eb742228ea21469f16e7d8e16de8e3ff0",
+    "ci_revision": "40c3a44a5def83b2f9bf256974db1a0e0166808d",
+    "code_blob": "3536f3bca41bfc989c789da27ae27dbd495f42bc",
+    "policy_blob": "aff98ad2c4330abc3b0f82c14b43cc6ab5f1ef19",
+    "test_blob": "f7d947e732b3aa272c92d8ecf16dd2dc407ca804"
+  },
+  "observed": {
+    "runtime": "Node v22.16.0",
+    "decision": "VERIFIED_RESEARCH_ARTIFACT",
+    "scope": "CERTIFICATES_AND_REPORTED_STATISTICS_ONLY",
+    "verified_certificates": 18432,
+    "execution_authorized": false,
+    "local_tests_passed": 4,
+    "local_tests_failed": 0,
+    "local_git_blobs_match_remote": true
+  },
+  "limits": [
+    "same owner, both private",
+    "consumer draft PR, not merged",
+    "historical artifact supplied manually",
+    "not independent solver execution or timing authenticity",
+    "no production dependency or external adoption",
+    "latest AECI workflow not yet checked",
+    "raw archive not permanently stored in Git"
+  ]
+}

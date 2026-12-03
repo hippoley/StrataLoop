@@ -10,7 +10,7 @@ It is not another agent framework, prompt optimizer, memory layer, or RL trainer
 
 ## Research status (development PR #1)
 
-See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
+See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
 
 ## The question StrataLoop asks
 
