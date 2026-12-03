@@ -148,3 +148,10 @@ jobs:
           path: graph-composition.json
           if-no-files-found: error
       - run: python tools/audit_graph_archive.py graph-composition.json --sha256 "$(sha256sum graph-composition.json | cut -d ' ' -f 1)"
+      - run: python -m unittest discover -s tests -p test_rsi06_inherited.py -v
+      - run: python -m strataloop.rsi06_inherited > rsi06-inherited.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rsi06-inherited-report
+          path: rsi06-inherited.json
+          if-no-files-found: error
