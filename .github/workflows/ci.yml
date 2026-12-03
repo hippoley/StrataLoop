@@ -126,3 +126,10 @@ jobs:
           name: graph-transfer-report
           path: graph-transfer.json
           if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_related_graph.py -v
+      - run: python -m strataloop.related_graph > related-graph.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: related-graph-report
+          path: related-graph.json
+          if-no-files-found: error
