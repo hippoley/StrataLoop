@@ -240,3 +240,20 @@ jobs:
           name: component-composition-report
           path: component-composition.json
           if-no-files-found: error
+
+  component-lifetime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_component_snapshot.py -v
+      - run: python -m strataloop.component_lifetime > component-lifetime.json
+      - run: python -c 'import json; r=json.load(open("component-lifetime.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-lifetime-report
+          path: component-lifetime.json
+          if-no-files-found: error
