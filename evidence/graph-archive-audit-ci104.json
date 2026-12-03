@@ -1,0 +1,27 @@
+{
+  "schema": "strataloop.archive-audit.v0.1",
+  "source": {
+    "run_id": 47021861050,
+    "artifact_id": 15679071799,
+    "revision": "530945e3ab0506ff80b9cd2ad73b1f301ffe8a74"
+  },
+  "zip_sha256": "aeaf4af86225ac5fce6cd5d079f0b488d9d38e960d5062faee0e7d56e7d0cbc4",
+  "json_sha256": "9d068436f80c5a64b309727b02a32a62e51bb8107da4d4ab7c8d7e9d56ca882e",
+  "zip_bytes": 205451,
+  "json_bytes": 4774450,
+  "observed": {
+    "verified_certificates": 18432,
+    "invalid": 0,
+    "missing": 0,
+    "timing_summary_mismatches": 0,
+    "groups": 9,
+    "per_arm": 4608
+  },
+  "method": "independent Python inspection in assistant runtime; exact ZIP hash matched uploader log; per-task certificate checks and median recomputation",
+  "limits": [
+    "not solver reexecution",
+    "not independent human reproduction",
+    "not timing authenticity",
+    "archive not permanently stored in git"
+  ]
+}

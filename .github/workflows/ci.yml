@@ -147,3 +147,4 @@ jobs:
           name: graph-composition-report
           path: graph-composition.json
           if-no-files-found: error
+      - run: python tools/audit_graph_archive.py graph-composition.json --sha256 "$(sha256sum graph-composition.json | cut -d ' ' -f 1)"

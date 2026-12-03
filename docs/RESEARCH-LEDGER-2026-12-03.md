@@ -22,6 +22,8 @@ or claim of RSI, novelty, production readiness or external adoption.
 
 | Graph composition #104 | witness + incremental improves related streams, independent within 1% | retain as baseline, stop synthetic tuning | [receipt](../evidence/graph-composition-ci104.json) |
 
+| Historical archive #104 | downloaded ZIP digest matched; 18,432 certificates independently checked | certificate replay only | [receipt](../evidence/graph-archive-audit-ci104.json) |
+
 ## User-story status
 
 US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
