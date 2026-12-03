@@ -16,6 +16,8 @@ or claim of RSI, novelty, production readiness or external adoption.
 | Amortization #98 | 6.67–16.05% net saving on three 128-task workloads | retain one-shot as comparator | [receipt](../evidence/amortization-ci98.json) |
 | Learning gate #99 | 1.247s training; six buckets all disabled; 3.23x direct total cost | reject | [receipt](../evidence/learning-gate-ci99.json) |
 
+| Graph coloring #100 | one-shot costs 12.51–15.54% more than direct | reject for this workload | [receipt](../evidence/graph-transfer-ci100.json) |
+
 ## User-story status
 
 US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
@@ -35,8 +37,10 @@ transfer open; RSI-08 independent reproduction open.
 
 ## Next falsifiable step
 
-Stop tuning the six-bucket gate. Test structural transfer to a distinct NP
-family with a fixed solver portfolio and explicit discovery costs.
+Stop tuning the six-bucket gate and repeated portfolio selection on easy graphs.
+Graph #100 was target-family recalibration, not source-trained transfer.
+Next test reusable structural knowledge on related graph instances with a
+native graph baseline; charge acquisition, adaptation, and verification.
 Keep the threshold as a comparator, not a promoted policy. Require identical
 completion and verified witnesses before time comparisons. No learning from
 evaluation outcomes. Existing reports are CI log observations; archive hashes
