@@ -26,7 +26,7 @@ or claim of RSI, novelty, production readiness or external adoption.
 
 US-01 partial fault attribution; US-02 synthetic placement evidence; US-03
 budget checks, resource authenticity open; US-04 portable comparison and baseline byte binding implemented;
-independent replay and authenticity open; US-05 GEPA interface only; US-06 public-dev
+graph correctness replay implemented as a new candidate; execution replay and authenticity open; US-05 GEPA interface only; US-06 public-dev
 trajectories, production evidence open; US-07 hardware measurements open;
 US-08 longitudinal habits open; US-09 negative learned-weights result retained.
 US-10 synthetic SAT controls passed, external hard benchmark open.
