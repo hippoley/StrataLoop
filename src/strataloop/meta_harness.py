@@ -47,6 +47,7 @@ def run_arm(mode, stages, audit, evaluator=evaluate):
     ledger = []
     start = perf_counter_ns()
     for screening, validation, deployment in stages:
+        before = perf_counter_ns()
         prior = policy
         screened = []
         compared = []
@@ -82,13 +83,12 @@ def run_arm(mode, stages, audit, evaluator=evaluate):
                                  direction=prior.direction if policy.solver != prior.solver else -prior.direction)
         else:
             base = None
-        discovery_ns = perf_counter_ns()-start if not ledger else perf_counter_ns()-before
+        discovery_ns = perf_counter_ns()-before
         outcome = evaluator(policy.solver,deployment)
         ledger.append({"prior":asdict(prior),"next":asdict(policy),
                        "screening_baseline":base,"screened":screened,
                        "validation":compared,"deployment":outcome,
                        "discovery_ns":discovery_ns})
-        before = perf_counter_ns()
     audit_result = evaluator(policy.solver,audit)
     return {"ledger":ledger,"audit":audit_result,"final_policy":asdict(policy),
             "total_ns":perf_counter_ns()-start,
