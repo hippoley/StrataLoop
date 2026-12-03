@@ -86,3 +86,17 @@ production promotion. New results pending.
 ## Meta harness v0.1
 
 Bounded task/meta policy experiment inspired by dual-level improvement and staged evaluation. The executable solver choice and candidate-generator breadth/direction are represented by immutable typed policies. Screening deduplicates solver candidates, validation uses separate cohorts, deployment and final audit do not update policy. Meta generator changes are heuristic reactions to screening/validation outcomes, not independently promoted meta improvements. Compare direct, frozen, task-only and meta arms; charge discovery, deployment and audit. Six stages, three seed groups, four rotated repetitions. No claim of reproducing any external paper, arbitrary program evolution, statistically significant gains or RSI. See `src/strataloop/meta_harness.py` and `tests/test_meta_harness.py`. Results pending.
+
+### Meta harness v0.1 result and v0.2 paired promotion
+
+Run 47057306776 completed nine jobs. CI-reported median total costs (ns, including final audit):
+
+| seed | direct | frozen | task-only | meta |
+|---|---:|---:|---:|---:|
+| 8513 | 78035749.5 | 117988953.5 | 93157384 | 97226382.5 |
+| 8527 | 86927547 | 124272222 | 100202820.5 | 107731788 |
+| 8537 | 109643060 | 147908905 | 103094250 | 113851564 |
+
+All deployment and audit cohorts completed. Meta lost to task-only in all three seeds. Reject v0.1 promotion. These are CI log observations, not independent timing or certificate replay.
+
+v0.2 (`meta_promotion.py`) compares incumbent and challenger generators on two paired inner learning episodes, alternating execution order, then two disjoint validation episodes. Promotion requires complete deployment outcomes and >=5% measured episode savings on every pair. All search/validation cost remains in outer total. Direct, task-only, meta-frozen and meta-promoted controls use identical outer deployment/audit cohorts. The threshold is heuristic; meta mutations are still finite, manually defined, and selection cost can outweigh any savings. No external benchmark or recursive net benefit established. Eight contract tests include positive synthetic promotion and validation rejection; real SAT results pending.
