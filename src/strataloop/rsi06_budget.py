@@ -1,0 +1,86 @@
+"""Bounded budget adaptation on held-out planted SAT schedules.
+
+This tests whether prior calibration evidence justifies skipping discovery.
+No deployment feedback enters selection. A fixed cadence control separates
+savings from doing less work from savings due to adaptive decisions.
+"""
+import json
+from statistics import median
+from time import perf_counter_ns
+from .meta_selection import SOLVERS, cohort, evaluate
+from .sat_probe import digest
+from .rsi06_inherited import run_arm
+
+MODES = ("direct", "inherited", "fixed_cadence", "adaptive_budget")
+
+
+def budget_arm(mode, schedule, evaluator=evaluate):
+    if mode not in MODES:
+        raise ValueError("invalid mode")
+    if mode in ("direct", "inherited"):
+        return run_arm(mode, schedule, evaluator)
+    # All calibration results are retained; no deployment-based promotion.
+    history = []
+    streak = 0
+    champion = SOLVERS[0]
+    last_probe = -1
+    start = perf_counter_ns()
+    for g, (calibration, deployment) in enumerate(schedule):
+        before = perf_counter_ns()
+        prior = {"champion": champion, "streak": streak, "last_probe": last_probe}
+        due = (g % 3 == 0 if mode == "fixed_cadence"
+               else streak < 2 or g - last_probe >= 3)
+        candidates = []
+        search = []
+        if due:
+            # Use the same full portfolio for both arms on probe generations.
+            candidates = list(SOLVERS)
+            search = [evaluator(s, calibration) for s in candidates]
+            eligible = [r for r in search if r["completed"] == len(calibration)]
+            if eligible:
+                winner = min(eligible, key=lambda r: r["elapsed_ns"])
+                # Require a full-completion runner-up and 10% separation.
+                ordered = sorted(eligible, key=lambda r: r["elapsed_ns"])
+                decisive = len(ordered) >= 2 and ordered[0]["elapsed_ns"] <= .9 * ordered[1]["elapsed_ns"]
+                streak = (streak + 1 if winner["solver"] == champion else 1) if decisive else 0
+                champion = winner["solver"]
+            else:
+                champion = SOLVERS[0]
+                streak = 0
+            last_probe = g
+        discovery_ns = perf_counter_ns() - before
+        result = evaluator(champion, deployment)
+        history.append({"generation": g, "prior": prior, "candidates": candidates,
+                        "search": search, "winner": champion, "deployment": result,
+                        "discovery_ns": discovery_ns,
+                        "generation_ns": perf_counter_ns() - before,
+                        "next_state": {"champion": champion, "streak": streak,
+                                       "last_probe": last_probe}})
+    return {"generations": history, "total_ns": perf_counter_ns() - start,
+            "discovery_ns": sum(g["discovery_ns"] for g in history),
+            "completed": sum(g["deployment"]["completed"] for g in history)}
+
+
+def experiment():
+    groups = {}
+    for seed in (8311, 8321, 8331):
+        schedule = [(cohort(seed*100+2*g, 100, 4),
+                     cohort(seed*100+2*g+1, 100, 16)) for g in range(9)]
+        trials = []
+        for i in range(4):
+            order = MODES[i:] + MODES[:i]
+            trials.append({m: budget_arm(m, schedule) for m in order})
+        summary = {m: {"median_total_ns": median(t[m]["total_ns"] for t in trials),
+                       "median_discovery_ns": median(t[m]["discovery_ns"] for t in trials),
+                       "completed": [t[m]["completed"] for t in trials],
+                       "probe_counts": [sum(len(g["candidates"]) for g in t[m]["generations"]) for t in trials],
+                       "raw_total_ns": [t[m]["total_ns"] for t in trials]}
+                   for m in MODES}
+        groups[str(seed)] = {"schedule": schedule, "cohort_sha256": digest(schedule),
+                             "trials": trials, "summary": summary}
+    return {"schema": "strataloop.rsi06-budget.v0.1", "groups": groups,
+            "rsi_verified": False, "scope": "finite portfolio budget adaptation"}
+
+
+if __name__ == "__main__":
+    print(json.dumps(experiment(), sort_keys=True, allow_nan=False))
