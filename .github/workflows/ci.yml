@@ -189,3 +189,20 @@ jobs:
           name: meta-harness-report
           path: meta-harness.json
           if-no-files-found: error
+
+  meta-promotion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_meta_promotion.py -v
+      - run: python -m strataloop.meta_promotion > meta-promotion.json
+      - run: python -c 'import json; r=json.load(open("meta-promotion.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-promotion-report
+          path: meta-promotion.json
+          if-no-files-found: error
