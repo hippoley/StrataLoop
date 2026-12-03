@@ -327,6 +327,14 @@ jobs:
         run: gh api repos/${{ github.repository }}/actions/artifacts/15696053942/zip > historical.zip
       - run: python -m strataloop.historical_evidence historical.zip > historical-receipt.json
       - run: python -c 'import json; r=json.load(open("historical-receipt.json")); assert r["receipt"]["verified_certificates"]==7200; assert r["decision"]["avoid_repeating"]==["bounded","proposal","vf2pp"]; assert r["decision"]["execution_authorized"] is False; print(r["decision"])'
+      - run: python -m unittest discover -s tests -p test_research_planner.py -v
+      - run: python -m strataloop.research_planner historical.zip --budget 12 > research-plan.json
+      - run: python -c 'import json; p=json.load(open("research-plan.json")); assert p["allocated_units"]==12; assert [r["id"] for r in p["items"] if r["state"]=="defer"]==["bounded","proposal","vf2pp"]; assert [r["id"] for r in p["items"] if r["state"]=="proposed"]==["external_hardness"]; assert p["execution_authorized"] is False; print(p)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-research-plan
+          path: research-plan.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: compiled-historical-evidence
