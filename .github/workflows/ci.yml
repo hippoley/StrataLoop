@@ -431,10 +431,28 @@ jobs:
       - run: python -m strataloop.solver_headroom external-reports/*.json > external-headroom.json
       - run: python -c 'import json,glob; files=sorted(glob.glob("external-reports/*.json")); assert len(files)==10; print(json.dumps({f:{k:r[k] for k in ("variables","clauses","median_ns","comparable_verified_sat")} for f in files for r in [json.load(open(f))]},sort_keys=True))'
       - run: cat external-headroom.json
+      - name: Probe independent larger and structured instances
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p frontier
+          while read -r path blob; do
+            name="$(basename "$path" .cnf)"
+            file="external-inputs/$name.cnf"
+            curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 "https://raw.githubusercontent.com/jayelm/satyrs/753a7ca1944100a5dd56b4de9a9980cb878e2a9a/$path" -o "$file"
+            test "$(git hash-object "$file")" = "$blob"
+            timeout 60s python -m strataloop.external_baseline "$file" --sha256 "$(sha256sum "$file" | cut -d ' ' -f 1)" > "frontier/$name.json"
+          done <<'PINS'
+          tests/uf250-01.cnf 1ec1f11dde79348d436f0a8a88686e62f26251e9
+          tests/phole/hole8.cnf 660cdfb5e95952d127d27a1bde00c23c1b6c57d5
+          tests/empty_sudoku.cnf f4c4e7b633ab713715adcdd33497f52e53229e0e
+          PINS
+      - run: python -c 'import glob,json; print(json.dumps({f:{"median_ns":r["median_ns"],"statuses":{k:[x["status"] for x in v] for k,v in r["rows"].items()}} for f in sorted(glob.glob("frontier/*.json")) for r in [json.load(open(f))]},sort_keys=True))'
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
           path: |
             external-reports/*.json
             external-headroom.json
+            frontier/*.json
           if-no-files-found: error
