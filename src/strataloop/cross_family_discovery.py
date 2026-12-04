@@ -75,6 +75,40 @@ def predict(rule,tasks):
     return (graph_features(tasks)[rule["feature"]]>=Fraction(*rule["threshold"]))==rule["increasing"]
 
 
+def assessment(source_rule, arms, fixed_baselines):
+    """Conservative research verdict; estimated costs never grant promotion."""
+    from math import isfinite
+    fresh, inherited = arms["fresh"], arms["inherited"]
+    for arm in (fresh,inherited):
+        for key in ("cold_estimated_ns","warm_estimated_ns"):
+            value=arm[key]
+            if type(value) not in (int,float) or not isfinite(value) or value<=0:
+                raise ValueError("invalid estimated cost")
+        for key,value in (("audit_errors",arm["audit_errors"]),
+                          ("candidate_count",arm["fit"]["candidate_count"])):
+            if type(value) is not int or value<0:
+                raise ValueError("invalid "+key)
+    if set(fixed_baselines)!={"always_incremental","always_witness"}:
+        raise ValueError("missing fixed baseline")
+    if any(type(v) not in (int,float) or not isfinite(v) or v<=0
+           for v in fixed_baselines.values()):
+        raise ValueError("invalid fixed baseline")
+    best_fixed=min(fixed_baselines.values())
+    checks={
+        "nonconstant_transfer": ("feature" in source_rule and
+             inherited["fit"]["rule"].get("feature")==source_rule["feature"]),
+        "reduced_search": inherited["fit"]["candidate_count"]<fresh["fit"]["candidate_count"],
+        "no_audit_regression": inherited["audit_errors"]<=fresh["audit_errors"],
+        "cold_beats_fresh": inherited["cold_estimated_ns"]<=0.95*fresh["cold_estimated_ns"],
+        "cold_beats_fixed": inherited["cold_estimated_ns"]<=0.95*best_fixed,
+        "warm_beats_fixed": inherited["warm_estimated_ns"]<=0.95*best_fixed,
+    }
+    return {"checks":checks,"best_fixed_ns":best_fixed,
+            "failed":[k for k,v in checks.items() if not v],
+            "status":"ESTIMATED_GAIN_CANDIDATE" if all(checks.values()) else "NO_VERIFIED_IMPROVEMENT",
+            "execution_authorized":False,"rsi_verified":False}
+
+
 def experiment():
     start=perf_counter_ns()
     source=[sample(s,p,6,r) for s in (9101,9103) for p in (1,2,3,6)
@@ -106,15 +140,17 @@ def experiment():
         arm["warm_estimated_ns"]=calibration_ns+arm["fit_ns"]+arm["decision_ns"]+arm["policy_ns"]
     direct_ns=sum(r["baseline_ns"] for r in audit)
     reuse_ns=sum(r["reuse_ns"] for r in audit)
-    return {"schema":"strataloop.cross-family-discovery.v2",
+    fixed={"always_incremental":direct_ns,"always_witness":reuse_ns}
+    verdict=assessment(inherited["rule"],arms,fixed)
+    return {"schema":"strataloop.cross-family-discovery.v3",
             "source":source,"source_fit":inherited,"source_ns":source_ns,
             "calibration":calibration,"calibration_ns":calibration_ns,"audit":audit,"arms":arms,
-            "fixed_baselines_ns":{"always_incremental":direct_ns,"always_witness":reuse_ns},
+            "fixed_baselines_ns":fixed,"assessment":verdict,
             "cost_scope":"estimated policy costs from paired observations; not independently timed end-to-end deployment",
             "cold_net_saving_ns":arms["fresh"]["cold_estimated_ns"]-arms["inherited"]["cold_estimated_ns"],
             "warm_net_saving_ns":arms["fresh"]["warm_estimated_ns"]-arms["inherited"]["warm_estimated_ns"],
             "total_ns":perf_counter_ns()-start,
-            "status":"CANDIDATE_SEARCH_REDUCTION" if arms["inherited"]["fit"]["candidate_count"]<arms["fresh"]["fit"]["candidate_count"] and arms["inherited"]["audit_errors"]<=arms["fresh"]["audit_errors"] else "NO_VERIFIED_IMPROVEMENT",
+            "status":verdict["status"],
             "rsi_verified":False}
 
 
