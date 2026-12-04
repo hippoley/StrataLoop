@@ -25,6 +25,18 @@ def discriminate(report):
     add("unreconciled_cost",lambda r:arm(r).update(elapsed_ns=arm(r)["elapsed_ns"]+1))
     add("false_median",lambda r:group(r).update(median_final_saving_ns=group(r)["median_final_saving_ns"]+1))
     add("unsupported_rsi",lambda r:r.update(rsi_verified=True))
+    def cal(r):return group(r)["calibration"][0]
+    def ca(r):return cal(r)["trials"][0]["incremental"]
+    add("missing_calibration",lambda r:group(r)["calibration"].pop())
+    add("calibration_digest",lambda r:cal(r).update(cohort_sha256="0"*64))
+    add("calibration_repeat",lambda r:cal(r)["trials"].pop())
+    add("calibration_certificate",lambda r:ca(r)["rows"][0].update(coloring=[]))
+    add("calibration_cost",lambda r:ca(r).update(wall_ns=0))
+    add("calibration_median",lambda r:cal(r).update(baseline_ns=cal(r)["baseline_ns"]+1))
+    add("calibration_label",lambda r:cal(r).update(beneficial=not cal(r)["beneficial"]))
+    add("underreported_training",lambda r:group(r).update(training_ns=0))
+    add("fabricated_fit",lambda r:group(r)["fit"].update(candidate_count=group(r)["fit"]["candidate_count"]+1))
+
     cases=[]
     for name,r in mutations:
         try:
