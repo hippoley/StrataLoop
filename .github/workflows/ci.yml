@@ -340,3 +340,24 @@ jobs:
           name: compiled-historical-evidence
           path: historical-receipt.json
           if-no-files-found: error
+
+  discovery-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python tools/discovery_summary.py | tee discovery-summary.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discovery-evidence
+          path: |
+            refinement-report.json
+            feature_discovery-report.json
+            cross_family-report.json
+            discovery-summary.jsonl
+          if-no-files-found: error
