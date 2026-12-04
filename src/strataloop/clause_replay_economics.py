@@ -1,0 +1,77 @@
+"""Paired source/target clause replay economics on pinned external CNF.
+
+Source is the original formula; target adds a fixed unit restriction.
+All arms pay source search, target search and witness verification.
+Portable replay additionally pays proof extraction and RUP checks.
+No timing comparison is promoted unless both stages are verified SAT.
+"""
+from time import perf_counter_ns
+from statistics import median
+from .external_dimacs import parse,verify
+from .clause_harvest import candidates,replay
+
+MODES=("fresh","incremental","portable")
+
+def run(task,mode,restriction=1,conflicts=20000):
+    from pysat.solvers import Solver
+    if mode not in MODES or type(restriction) is not int or not 1<=abs(restriction)<=task["n"]:
+        raise ValueError("mode or restriction")
+    if type(conflicts) is not int or not 1<=conflicts<=1000000:
+        raise ValueError("conflicts")
+    base=task["clauses"]
+    target={**task,"clauses":base+[[restriction]]}
+    def stage(solver,formula,assumptions=()):
+        before=solver.accum_stats()
+        solver.conf_budget(conflicts)
+        ok=solver.solve_limited(assumptions=list(assumptions))
+        witness=None
+        if ok is True:
+            a={abs(x):int(x>0) for x in solver.get_model()}
+            witness=[a.get(i,0) for i in range(1,task["n"]+1)]
+            if not verify(formula,witness):
+                raise ValueError("invalid certificate")
+        after=solver.accum_stats()
+        return {"status":"SAT_VERIFIED" if ok is True else "UNSAT_UNVERIFIED" if ok is False else "UNRESOLVED",
+                "witness":witness,"stats":{k:after[k]-before[k] for k in after}}
+    start=perf_counter_ns()
+    proposals=[]
+    transfer={"accepted":[],"rows":[],"inspections":0}
+    with Solver(name="g3",bootstrap_with=base,with_proof=(mode=="portable")) as solver:
+        source=stage(solver,task)
+        if mode=="portable":
+            proposals=candidates(solver.get_proof() or [],task["n"])
+        if mode=="incremental":
+            result=stage(solver,target,[restriction])
+    if mode!="incremental":
+        if mode=="portable":
+            transfer=replay(task["n"],target["clauses"],proposals)
+        with Solver(name="g3",bootstrap_with=target["clauses"]+transfer["accepted"]) as solver:
+            result=stage(solver,target)
+    return {"source":source,"target":result,"proposals":len(proposals),
+            "transfer":transfer,"elapsed_ns":perf_counter_ns()-start}
+
+def experiment(raw,sha256,repeats=3):
+    if type(repeats) is not int or not 1<=repeats<=9:
+        raise ValueError("repeats")
+    task=parse(raw,sha256)
+    rows={m:[] for m in MODES}
+    for i in range(repeats):
+        for m in MODES[i%3:]+MODES[:i%3]:
+            rows[m].append(run(task,m))
+    comparable=all(r[s]["status"]=="SAT_VERIFIED" for v in rows.values() for r in v for s in ("source","target"))
+    costs={m:median(r["elapsed_ns"] for r in v) for m,v in rows.items()}
+    return {"schema":"strataloop.clause-replay-economics.v1","sha256":sha256,
+            "restriction":1,"rows":rows,"median_ns":costs,"comparable":comparable,
+            "net_saving_ns":min(costs["fresh"],costs["incremental"])-costs["portable"] if comparable else None,
+            "rsi_verified":False}
+
+if __name__=="__main__":
+    import argparse,json
+    from pathlib import Path
+    from .external_dimacs import MAX_BYTES
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("file",type=Path)
+    p.add_argument("--sha256",required=True)
+    a=p.parse_args()
+    with a.file.open("rb") as f:
+        print(json.dumps(experiment(f.read(MAX_BYTES+1),a.sha256),sort_keys=True,allow_nan=False))
