@@ -1,5 +1,5 @@
 import unittest
-from strataloop.rsi06_budget import budget_arm
+from strataloop.rsi06_budget import budget_arm, checked_evaluate
 
 
 class AdaptiveBudgetTests(unittest.TestCase):
@@ -9,13 +9,38 @@ class AdaptiveBudgetTests(unittest.TestCase):
                            {"id": "c", "n": 1, "clauses": [[1]]}])] * 9
 
     @staticmethod
+    def clock_for(evaluator):
+        # Explicit deterministic observer, not a production clock.
+        now = 0
+        elapsed = 0
+        phase = 0
+        def wrapped(solver, tasks):
+            nonlocal elapsed
+            result = evaluator(solver, tasks)
+            elapsed = result["elapsed_ns"]
+            return result
+        def clock():
+            nonlocal now, phase
+            if phase == 1:
+                now += elapsed
+            else:
+                now += 1
+            phase = (phase + 1) % 3
+            return now
+        return wrapped, clock
+
+    def run_observed(self, mode, evaluator):
+        wrapped, clock = self.clock_for(evaluator)
+        return budget_arm(mode, self.schedule, wrapped, clock=clock)
+
+    @staticmethod
     def decisive(solver, tasks):
         return {"solver": solver, "completed": len(tasks),
                 "rows": [{"id": t["id"], "witness": [1]} for t in tasks],
                 "elapsed_ns": {"g3": 1, "m22": 3, "mgh": 4, "g4": 5}[solver]}
 
     def test_confidence_skips_and_periodic_recheck(self):
-        r = budget_arm("adaptive_budget", self.schedule, self.decisive)
+        r = self.run_observed("adaptive_budget", self.decisive)
         self.assertEqual([len(g["search"]) for g in r["generations"]],
                          [4, 4, 0, 0, 4, 0, 0, 4, 0])
         self.assertEqual(r["completed"], 18)
@@ -23,11 +48,11 @@ class AdaptiveBudgetTests(unittest.TestCase):
     def test_uncertainty_never_skips(self):
         def tied(solver, tasks):
             return dict(self.decisive(solver, tasks), elapsed_ns=1)
-        r = budget_arm("adaptive_budget", self.schedule, tied)
+        r = self.run_observed("adaptive_budget", tied)
         self.assertTrue(all(len(g["search"]) == 4 for g in r["generations"]))
 
     def test_fixed_cadence_control(self):
-        r = budget_arm("fixed_cadence", self.schedule, self.decisive)
+        r = self.run_observed("fixed_cadence", self.decisive)
         self.assertEqual([len(g["search"]) for g in r["generations"]],
                          [4, 0, 0, 4, 0, 0, 4, 0, 0])
 
@@ -39,7 +64,7 @@ class AdaptiveBudgetTests(unittest.TestCase):
                 for row in r["rows"]:
                     row["witness"] = None
             return r
-        r = budget_arm("adaptive_budget", self.schedule, evaluator)
+        r = self.run_observed("adaptive_budget", evaluator)
         self.assertEqual(r["completed"], 0)
         self.assertEqual([len(g["search"]) for g in r["generations"]],
                          [4, 4, 0, 0, 4, 0, 0, 4, 0])
@@ -96,3 +121,37 @@ class AdaptiveBudgetTests(unittest.TestCase):
             return r
         with self.assertRaises(ValueError):
             budget_arm("direct", self.schedule, evaluator)
+
+    def test_observer_ignores_self_reported_speed(self):
+        def evaluator(solver, tasks):
+            return dict(self.decisive(solver, tasks), elapsed_ns=1)
+        ticks = iter((100, 140, 160))
+        result = checked_evaluate(evaluator, "g3", self.schedule[0][0],
+                                  clock=lambda: next(ticks))
+        self.assertEqual(result["reported_elapsed_ns"], 1)
+        self.assertEqual(result["evaluator_wall_ns"], 40)
+        self.assertEqual(result["verification_wall_ns"], 20)
+        self.assertEqual(result["elapsed_ns"], 60)
+
+    def test_observed_order_overrides_forged_rank(self):
+        for mode in ("inherited", "fixed_cadence", "adaptive_budget"):
+            with self.subTest(mode=mode):
+                now = 0
+                def clock():
+                    nonlocal now
+                    now += 1
+                    return now
+                def evaluator(solver, tasks):
+                    nonlocal now
+                    now += {"g3": 100, "m22": 10, "mgh": 50, "g4": 70}[solver]
+                    return dict(self.decisive(solver, tasks),
+                                elapsed_ns=1 if solver == "g3" else 1000)
+                result = budget_arm(mode, self.schedule, evaluator, clock=clock)
+                self.assertEqual(result["generations"][0]["winner"], "m22")
+
+    def test_invalid_observer_clock(self):
+        for values in ((10, 9, 11), (10, 10, 12), (10, 12, 11)):
+            ticks = iter(values)
+            with self.assertRaises(ValueError):
+                checked_evaluate(self.decisive, "g3", self.schedule[0][0],
+                                 clock=lambda: next(ticks))
