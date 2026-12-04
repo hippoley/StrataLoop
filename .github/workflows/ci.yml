@@ -383,9 +383,15 @@ jobs:
       - run: python -m pip install -e '.[sat]'
       - run: python -m unittest discover -s tests -p test_lifetime_economics.py -v
       - run: python -m strataloop.lifetime_economics > lifetime-economics.json
+      - run: python -m strataloop.lifetime_audit lifetime-economics.json > lifetime-audit.json
+      - run: python -m strataloop.lifetime_discrimination lifetime-economics.json > lifetime-discrimination.json
+      - run: cat lifetime-discrimination.json
       - run: python -c 'import json; r=json.load(open("lifetime-economics.json")); print(json.dumps({k:{"training_ns":v["training_ns"],"median_final_saving_ns":v["median_final_saving_ns"],"trials":[t["summary"] for t in v["trials"]]} for k,v in r["groups"].items()},sort_keys=True))'
       - uses: actions/upload-artifact@v4
         with:
           name: lifetime-economics-report
-          path: lifetime-economics.json
+          path: |
+            lifetime-economics.json
+            lifetime-audit.json
+            lifetime-discrimination.json
           if-no-files-found: error
