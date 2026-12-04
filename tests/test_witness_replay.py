@@ -10,6 +10,6 @@ class WitnessReplayTests(unittest.TestCase):
         self.assertEqual(result["target"]["stats"],{"conflicts":0,"decisions":0,"propagations":0,"restarts":0})
 
     def test_witness_rejected_if_target_changes(self):
-        task={"n":2,"clauses":[[1,2]],"sha256":"fixture"}
+        task={"n":2,"clauses":[[1]],"sha256":"fixture"}
         result=run(task,"witness",restriction=-1)
-        self.assertEqual(result["target"]["status"],"SAT_VERIFIED")
+        self.assertEqual(result["target"]["status"],"WITNESS_REJECTED")
