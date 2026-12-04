@@ -449,6 +449,10 @@ jobs:
           tests/empty_sudoku.cnf f4c4e7b633ab713715adcdd33497f52e53229e0e
           PINS
       - run: python -c 'import glob,json; print(json.dumps({f:{"median_ns":r["median_ns"],"statuses":{k:[x["status"] for x in v] for k,v in r["rows"].items()}} for f in sorted(glob.glob("frontier/*.json")) for r in [json.load(open(f))]},sort_keys=True))'
+      - name: Measure portable clause replay on pinned uf250 instance
+        run: |
+          timeout 120s python -m strataloop.clause_replay_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" > clause-replay.json
+          python -c 'import json; r=json.load(open("clause-replay.json")); print(json.dumps({k:r[k] for k in ("median_ns","comparable","net_saving_ns","rsi_verified")} | {"proposals":[x["proposals"] for x in r["rows"]["portable"]],"accepted":[len(x["transfer"]["accepted"]) for x in r["rows"]["portable"]]},sort_keys=True))'
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
@@ -456,4 +460,5 @@ jobs:
             external-reports/*.json
             external-headroom.json
             frontier/*.json
+            clause-replay.json
           if-no-files-found: error
