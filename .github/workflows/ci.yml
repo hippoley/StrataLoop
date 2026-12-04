@@ -452,7 +452,7 @@ jobs:
       - name: Measure portable clause replay on pinned uf250 instance
         run: |
           timeout 120s python -m strataloop.clause_replay_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" > clause-replay.json
-          python -c 'import json; r=json.load(open("clause-replay.json")); print(json.dumps({k:r[k] for k in ("median_ns","comparable","net_saving_ns","rsi_verified")} | {"proposals":[x["proposals"] for x in r["rows"]["portable"]],"accepted":[len(x["transfer"]["accepted"]) for x in r["rows"]["portable"]]},sort_keys=True))'
+          python -c 'import json; r=json.load(open("clause-replay.json")); print(json.dumps({k:r[k] for k in ("median_ns","comparable","net_saving_ns","rsi_verified")} | {"proposals":[x["proposals"] for x in r["rows"].get("portable",[])],"accepted":[len(x["transfer"]["accepted"]) for x in r["rows"].get("portable",[])],"statuses":{m:[[x["source"]["status"],x["target"]["status"]] for x in v] for m,v in r["rows"].items()},"target_stats":{m:[x["target"]["stats"] for x in v] for m,v in r["rows"].items()},"setup_status":r["setup"]["status"],"setup_ns":r["setup"]["elapsed_ns"]},sort_keys=True))'
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
