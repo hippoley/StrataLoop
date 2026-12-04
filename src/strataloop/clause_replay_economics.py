@@ -54,14 +54,25 @@ def experiment(raw,sha256,repeats=3):
     if type(repeats) is not int or not 1<=repeats<=9:
         raise ValueError("repeats")
     task=parse(raw,sha256)
+    # A separate reference run establishes a common satisfiable target.
+    # It is experimental fixture setup, not a free deployment knowledge source.
+    from .external_dimacs import solve
+    setup=solve(task)
+    if setup["status"]!="SAT_VERIFIED":
+        return {"schema":"strataloop.clause-replay-economics.v2","sha256":sha256,
+                "status":"SETUP_UNRESOLVED","setup":setup,"rows":{},
+                "median_ns":{},"comparable":False,"net_saving_ns":None,
+                "rsi_verified":False}
+    restriction=1 if setup["witness"][0] else -1
     rows={m:[] for m in MODES}
     for i in range(repeats):
         for m in MODES[i%3:]+MODES[:i%3]:
-            rows[m].append(run(task,m))
+            rows[m].append(run(task,m,restriction=restriction))
     comparable=all(r[s]["status"]=="SAT_VERIFIED" for v in rows.values() for r in v for s in ("source","target"))
     costs={m:median(r["elapsed_ns"] for r in v) for m,v in rows.items()}
-    return {"schema":"strataloop.clause-replay-economics.v1","sha256":sha256,
-            "restriction":1,"rows":rows,"median_ns":costs,"comparable":comparable,
+    return {"schema":"strataloop.clause-replay-economics.v2","sha256":sha256,
+            "status":"MEASURED","setup":setup,"restriction":restriction,
+            "setup_scope":"shared experimental fixture construction; excluded from arm costs","rows":rows,"median_ns":costs,"comparable":comparable,
             "net_saving_ns":min(costs["fresh"],costs["incremental"])-costs["portable"] if comparable else None,
             "rsi_verified":False}
 
