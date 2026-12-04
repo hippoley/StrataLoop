@@ -14,9 +14,25 @@ from .rsi06_inherited import run_arm
 MODES = ("direct", "inherited", "fixed_cadence", "adaptive_budget")
 
 
+def checked_evaluate(evaluator, solver, tasks):
+    """Reject malformed metrics before they can affect policy state."""
+    result = evaluator(solver, tasks)
+    if not isinstance(result, dict) or result.get("solver") != solver:
+        raise ValueError("solver identity mismatch")
+    completed = result.get("completed")
+    elapsed = result.get("elapsed_ns")
+    if type(completed) is not int or not 0 <= completed <= len(tasks):
+        raise ValueError("invalid completion count")
+    if type(elapsed) is not int or elapsed <= 0:
+        raise ValueError("invalid elapsed time")
+    return result
+
+
 def budget_arm(mode, schedule, evaluator=evaluate):
     if mode not in MODES:
         raise ValueError("invalid mode")
+    raw_evaluator = evaluator
+    evaluator = lambda solver, tasks: checked_evaluate(raw_evaluator, solver, tasks)
     if mode in ("direct", "inherited"):
         return run_arm(mode, schedule, evaluator)
     # All calibration results are retained; no deployment-based promotion.
