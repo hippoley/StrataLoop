@@ -15,10 +15,12 @@ from .rsi06_inherited import run_arm
 MODES = ("direct", "inherited", "fixed_cadence", "adaptive_budget")
 
 
-def checked_evaluate(evaluator, solver, tasks):
+def checked_evaluate(evaluator, solver, tasks, *, clock=perf_counter_ns):
     """Verify SAT evidence against the original cohort before selection."""
+    started = clock()
     supplied = deepcopy(tasks)
     result = evaluator(solver, supplied)
+    returned = clock()
     if supplied != tasks:
         raise ValueError("evaluator mutated cohort")
     if not isinstance(result, dict) or result.get("solver") != solver:
@@ -51,14 +53,22 @@ def checked_evaluate(evaluator, solver, tasks):
             verified += 1
     if verified != completed:
         raise ValueError("completion count disagrees with certificates")
-    return deepcopy(result)
+    output = deepcopy(result)
+    finished = clock()
+    if any(type(t) is not int for t in (started, returned, finished)) or not started < returned <= finished:
+        raise ValueError("invalid observer clock")
+    output["reported_elapsed_ns"] = elapsed
+    output["evaluator_wall_ns"] = returned - started
+    output["verification_wall_ns"] = finished - returned
+    output["elapsed_ns"] = finished - started
+    return output
 
 
-def budget_arm(mode, schedule, evaluator=evaluate):
+def budget_arm(mode, schedule, evaluator=evaluate, *, clock=perf_counter_ns):
     if mode not in MODES:
         raise ValueError("invalid mode")
     raw_evaluator = evaluator
-    evaluator = lambda solver, tasks: checked_evaluate(raw_evaluator, solver, tasks)
+    evaluator = lambda solver, tasks: checked_evaluate(raw_evaluator, solver, tasks, clock=clock)
     if mode in ("direct", "inherited"):
         return run_arm(mode, schedule, evaluator)
     # All calibration results are retained; no deployment-based promotion.
@@ -120,7 +130,7 @@ def experiment():
                    for m in MODES}
         groups[str(seed)] = {"schedule": schedule, "cohort_sha256": digest(schedule),
                              "trials": trials, "summary": summary}
-    return {"schema": "strataloop.rsi06-budget.v0.1", "groups": groups,
+    return {"schema": "strataloop.rsi06-budget.v0.2", "groups": groups,
             "rsi_verified": False, "scope": "finite portfolio budget adaptation"}
 
 
