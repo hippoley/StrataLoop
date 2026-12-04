@@ -45,3 +45,10 @@ class ExternalDimacsTests(unittest.TestCase):
         for budget in (0,-1,True,1000001):
             with self.assertRaises(ValueError):
                 solve(read(b"p cnf 1 0"),budget)
+
+    def test_non_dimacs_numeric_tokens(self):
+        for raw in (b"p cnf 1_0 0\n",b"p cnf +1 0\n",
+                    b"p cnf 1 1\n+1 0",b"p cnf 1 1\n0_1 0",
+                    b"p cnf 1 1\n0000000000001 0"):
+            with self.subTest(raw=raw),self.assertRaises(ValueError):
+                read(raw)
