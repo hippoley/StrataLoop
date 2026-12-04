@@ -38,8 +38,9 @@ def induce(rows):
     if not rows:
         raise ValueError("empty training cohort")
     candidates = []
-    for name in expressions(features(rows[0]["tasks"])):
-        values = [expressions(features(r["tasks"]))[name] for r in rows]
+    vectors = [expressions(features(r["tasks"])) for r in rows]
+    for name in vectors[0]:
+        values = [v[name] for v in vectors]
         for threshold in sorted(set(values))[1:]:
             for increasing in (False, True):
                 rule = {"feature": name, "threshold": [threshold.numerator, threshold.denominator],
