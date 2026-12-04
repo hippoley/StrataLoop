@@ -6,10 +6,18 @@ No network downloads or automatic training/holdout assignment.
 """
 import hashlib
 import json
+import re
 from pathlib import Path
 from time import perf_counter_ns
 
 MAX_BYTES=8*1024*1024
+INTEGER=re.compile(r"-?[0-9]+",re.ASCII)
+
+
+def integer(token):
+    if len(token)>12 or INTEGER.fullmatch(token) is None:
+        raise ValueError("invalid DIMACS integer")
+    return int(token)
 
 
 def parse(raw,expected_sha256):
@@ -28,7 +36,7 @@ def parse(raw,expected_sha256):
             fields=line.split()
             if header is not None or len(fields)!=4 or fields[:2]!=["p","cnf"]:
                 raise ValueError("header")
-            n,m=map(int,fields[2:])
+            n,m=map(integer,fields[2:])
             if not 1<=n<=100000 or not 0<=m<=1000000:
                 raise ValueError("dimensions")
             header=(n,m)
@@ -36,7 +44,7 @@ def parse(raw,expected_sha256):
         if header is None:
             raise ValueError("missing header")
         for token in line.split():
-            lit=int(token)
+            lit=integer(token)
             if lit==0:
                 clauses.append(current)
                 current=[]
