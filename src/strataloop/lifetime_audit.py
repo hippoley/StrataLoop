@@ -6,7 +6,7 @@ certificate check, not independent experimental reproduction.
 from statistics import median
 from .sat_probe import digest
 from .witness_transfer import Graph
-from .cross_family_discovery import predict, fit_graph
+from .reference_rule import decide, reference_fit
 from .related_graph import stream
 
 MODES=("incremental","witness","learned")
@@ -46,7 +46,7 @@ def verify_calibration(seed, group):
         require(row["baseline_ns"]==base and row["reuse_ns"]==reuse,"calibration median")
         require(row["beneficial"] is (reuse<base),"calibration label")
     require(group["training_ns"]>=measured,"training cost below measured calibration")
-    require(group["fit"]==fit_graph(rows,NAMES),"calibration fit mismatch")
+    require(group["fit"]==reference_fit(rows,NAMES),"calibration fit mismatch")
     return count
 
 def verify_report(report):
@@ -78,7 +78,7 @@ def verify_report(report):
                 graphs=[Graph(t["n"],tuple(tuple(e) for e in t["edges"])) for t in tasks]
                 for mode in MODES:
                     arm=g["arms"][mode]
-                    selected=("witness" if predict(rule,tasks) else "incremental") if mode=="learned" else mode
+                    selected=("witness" if decide(rule,tasks) else "incremental") if mode=="learned" else mode
                     require(arm["mode"]==selected,"execution selection")
                     cost=arm["elapsed_ns"]
                     require(type(cost) is int and cost>0,"deployment cost")
