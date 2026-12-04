@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from strataloop.bound_evidence import verify
 from strataloop.portable_evidence import load_document
+from strataloop.sat_probe import digest
+from strataloop.sat_discovery import workload, measure
 
 KEY = "strataloop-candidate.json"
 
@@ -24,6 +26,37 @@ def consume(result, policy_raw, baseline_raw):
     if isinstance(raw, str):
         raw = raw.encode("utf-8")
     return verify(policy_raw, baseline_raw, raw)
+
+
+def measured_cases(result_type):
+    """Consumer runs existing deterministic SAT probes; no candidate code execution."""
+    receipts = {}
+    for name, shifted in (("stable", False), ("shift", True)):
+        tasks = workload(1701, shifted)
+        observed = measure(tasks)
+        snapshots = {}
+        for mode in ("fresh", "reuse"):
+            arm = observed["arms"][mode]
+            snapshots[mode] = {
+                "cohort": observed["cohort_sha256"], "evaluator": "sat-discovery-literal-inspections-v1",
+                "revision": mode, "predictions": digest(arm["rows"]), "count": len(tasks),
+                "metrics": {"cost": arm["literal_inspections"], "correctness": 1},
+            }
+        baseline = encode(snapshots["fresh"])
+        policy = encode({"schema": "strataloop.policy.v0.2",
+                         "cohort": observed["cohort_sha256"],
+                         "evaluator": "sat-discovery-literal-inspections-v1", "count": len(tasks),
+                         "baseline_sha256": hashlib.sha256(baseline).hexdigest(),
+                         "targets": [{"metric": "cost", "direction": "lower_is_better", "threshold": 1}],
+                         "guards": [{"metric": "correctness", "direction": "higher_is_better", "threshold": 0}]})
+        envelope = result_type(metrics={"combined_score": 1.0},
+                               artifacts={KEY: encode(snapshots["reuse"])})
+        receipt = consume(envelope, policy, baseline)
+        assert receipt["decision"] == ("reject" if shifted else "accept"), receipt
+        receipts[name] = {"receipt": receipt, "evidence": observed,
+                          "policy": json.loads(policy), "baseline": snapshots["fresh"],
+                          "candidate": snapshots["reuse"]}
+    return receipts
 
 
 def main():
@@ -56,7 +89,7 @@ def main():
                 "tampered_baseline": "incomparable"}
     assert {k: v["decision"] for k, v in receipts.items()} == expected, receipts
     print(json.dumps({"scope": "upstream transport smoke test; reported metrics only",
-                      "receipts": receipts, "rsi_verified": False}, sort_keys=True))
+                      "receipts": receipts, "measured_sat": measured_cases(result_type), "rsi_verified": False}, sort_keys=True))
 
 
 if __name__ == "__main__":
