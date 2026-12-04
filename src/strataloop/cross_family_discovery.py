@@ -73,8 +73,10 @@ def experiment():
             for r in ("invert","one_bit")]
     inherited=induce(source)
     source_ns=perf_counter_ns()-start
+    calibration_start=perf_counter_ns()
     calibration=[observe(stream(s,r,n=30,turns=16))
                  for s in (10101,10103) for r in ("stable","drift","independent")]
+    calibration_ns=perf_counter_ns()-calibration_start
     names=("change_rate","clause_distance","joint_drift","combined_drift")
     chosen=inherited["rule"].get("feature")
     arms={}
@@ -85,13 +87,24 @@ def experiment():
                     "rule_sha256":digest(fitted["rule"])}
     audit=[observe(stream(s,r,n=40,turns=24))
            for s in (11101,11103) for r in ("stable","drift","independent")]
-    for arm in arms.values():
+    for name,arm in arms.items():
         rule=arm["fit"]["rule"]
-        arm["audit_errors"]=sum(predict(rule,r["tasks"])!=r["beneficial"] for r in audit)
-        arm["policy_ns"]=sum(r["reuse_ns"] if predict(rule,r["tasks"]) else r["baseline_ns"] for r in audit)
-    return {"schema":"strataloop.cross-family-discovery.v1",
+        decision_start=perf_counter_ns()
+        decisions=[predict(rule,r["tasks"]) for r in audit]
+        arm["decision_ns"]=perf_counter_ns()-decision_start
+        arm["audit_errors"]=sum(d!=r["beneficial"] for d,r in zip(decisions,audit))
+        arm["policy_ns"]=sum(r["reuse_ns"] if d else r["baseline_ns"] for d,r in zip(decisions,audit))
+        arm["cold_estimated_ns"]=(source_ns if name=="inherited" else 0)+calibration_ns+arm["fit_ns"]+arm["decision_ns"]+arm["policy_ns"]
+        arm["warm_estimated_ns"]=calibration_ns+arm["fit_ns"]+arm["decision_ns"]+arm["policy_ns"]
+    direct_ns=sum(r["baseline_ns"] for r in audit)
+    reuse_ns=sum(r["reuse_ns"] for r in audit)
+    return {"schema":"strataloop.cross-family-discovery.v2",
             "source":source,"source_fit":inherited,"source_ns":source_ns,
-            "calibration":calibration,"audit":audit,"arms":arms,
+            "calibration":calibration,"calibration_ns":calibration_ns,"audit":audit,"arms":arms,
+            "fixed_baselines_ns":{"always_incremental":direct_ns,"always_witness":reuse_ns},
+            "cost_scope":"estimated policy costs from paired observations; not independently timed end-to-end deployment",
+            "cold_net_saving_ns":arms["fresh"]["cold_estimated_ns"]-arms["inherited"]["cold_estimated_ns"],
+            "warm_net_saving_ns":arms["fresh"]["warm_estimated_ns"]-arms["inherited"]["warm_estimated_ns"],
             "total_ns":perf_counter_ns()-start,
             "status":"CANDIDATE_SEARCH_REDUCTION" if arms["inherited"]["fit"]["candidate_count"]<arms["fresh"]["fit"]["candidate_count"] and arms["inherited"]["audit_errors"]<=arms["fresh"]["audit_errors"] else "NO_VERIFIED_IMPROVEMENT",
             "rsi_verified":False}
