@@ -42,3 +42,15 @@ class AdaptiveBudgetTests(unittest.TestCase):
     def test_invalid_mode(self):
         with self.assertRaises(ValueError):
             budget_arm("unknown", self.schedule, self.decisive)
+
+    def test_malformed_metrics_fail_closed_in_every_arm(self):
+        for mode in ("direct", "inherited", "fixed_cadence", "adaptive_budget"):
+            for patch in ({"elapsed_ns": -1}, {"elapsed_ns": 0},
+                          {"elapsed_ns": float("nan")}, {"elapsed_ns": True},
+                          {"completed": -1}, {"completed": 99},
+                          {"completed": True}, {"solver": "wrong"}):
+                with self.subTest(mode=mode, patch=patch):
+                    def evaluator(solver, tasks):
+                        return dict(self.decisive(solver, tasks), **patch)
+                    with self.assertRaises(ValueError):
+                        budget_arm(mode, self.schedule, evaluator)
