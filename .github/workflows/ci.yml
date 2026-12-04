@@ -395,3 +395,24 @@ jobs:
             lifetime-audit.json
             lifetime-discrimination.json
           if-no-files-found: error
+
+  external-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - name: Fetch pinned third-party generated CNF (not original SATLIB)
+        run: |
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 'https://raw.githubusercontent.com/AlexanderV/LogicalOptimizer/056788e0e65bc33403d877856b7990f749062a7e/LogicalOptimizer.Benchmarks/SatCorpus/uf100-01.cnf' -o external.cnf
+          test "$(git hash-object external.cnf)" = 8c22e70c19b6bf6eb07b357684049c0fdfaa3044
+      - run: python -m strataloop.external_baseline external.cnf --sha256 "$(sha256sum external.cnf | cut -d ' ' -f 1)" > external-baseline.json
+      - run: python -c 'import json; r=json.load(open("external-baseline.json")); assert r["variables"]==100 and r["clauses"]==426; assert r["comparable_verified_sat"]; assert all(len(v)==3 for v in r["rows"].values()); print(json.dumps({k:r[k] for k in ("sha256","median_ns","comparable_verified_sat","rsi_verified")},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-baseline-report
+          path: external-baseline.json
+          if-no-files-found: error
