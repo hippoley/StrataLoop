@@ -352,6 +352,14 @@ jobs:
       - run: python -m pip install -e '.[sat]'
       - run: python tools/discovery_summary.py | tee discovery-summary.jsonl
         shell: bash
+      - uses: actions/checkout@v4
+        with:
+          repository: algorithmicsuperintelligence/openevolve
+          ref: 3c51b473eb5abd37c565a30f3cb441025ebede8c
+          path: external-openevolve
+          persist-credentials: false
+      - run: python examples/portable_evidence/openevolve_smoke.py external-openevolve/openevolve/evaluation_result.py | tee openevolve-interop.json
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: discovery-evidence
@@ -360,4 +368,5 @@ jobs:
             feature_discovery-report.json
             cross_family-report.json
             discovery-summary.jsonl
+            openevolve-interop.json
           if-no-files-found: error
