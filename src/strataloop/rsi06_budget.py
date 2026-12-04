@@ -64,9 +64,16 @@ def checked_evaluate(evaluator, solver, tasks, *, clock=perf_counter_ns):
     return output
 
 
-def budget_arm(mode, schedule, evaluator=evaluate, *, clock=perf_counter_ns):
+def budget_arm(mode, schedule, evaluator=evaluate, *, clock=perf_counter_ns,
+               max_discovery_calls=None, discovery_stop_ns=None):
     if mode not in MODES:
         raise ValueError("invalid mode")
+    for limit in (max_discovery_calls, discovery_stop_ns):
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise ValueError("invalid discovery limit")
+    if mode in ("direct", "inherited") and (max_discovery_calls is not None or discovery_stop_ns is not None):
+        raise ValueError("discovery limits require a cadence arm")
+    calls = spent = 0
     raw_evaluator = evaluator
     evaluator = lambda solver, tasks: checked_evaluate(raw_evaluator, solver, tasks, clock=clock)
     if mode in ("direct", "inherited"):
@@ -84,10 +91,25 @@ def budget_arm(mode, schedule, evaluator=evaluate, *, clock=perf_counter_ns):
                else streak < 2 or g - last_probe >= 3)
         candidates = []
         search = []
+        stop_reason = None
         if due:
-            # Use the same full portfolio for both arms on probe generations.
-            candidates = list(SOLVERS)
-            search = [evaluator(s, calibration) for s in candidates]
+            # Do not begin a portfolio that cannot fit the remaining call quota.
+            if max_discovery_calls is not None and calls + len(SOLVERS) > max_discovery_calls:
+                stop_reason = "call_quota"
+            else:
+                for solver in SOLVERS:
+                    # Soft time limit: an in-flight synchronous call can overshoot.
+                    if discovery_stop_ns is not None and spent >= discovery_stop_ns:
+                        stop_reason = "observed_time_limit"
+                        break
+                    candidates.append(solver)
+                    row = evaluator(solver, calibration)
+                    search.append(row)
+                    calls += 1
+                    spent += row["elapsed_ns"]
+                if discovery_stop_ns is not None and spent >= discovery_stop_ns:
+                    stop_reason = "observed_time_limit"
+        if due and stop_reason is None:
             eligible = [r for r in search if r["completed"] == len(calibration)]
             if eligible:
                 winner = min(eligible, key=lambda r: r["elapsed_ns"])
@@ -105,10 +127,16 @@ def budget_arm(mode, schedule, evaluator=evaluate, *, clock=perf_counter_ns):
         history.append({"generation": g, "prior": prior, "candidates": candidates,
                         "search": search, "winner": champion, "deployment": result,
                         "discovery_ns": discovery_ns,
+                        "stop_reason": stop_reason,
+                        "cumulative_discovery_calls": calls,
+                        "cumulative_observed_discovery_ns": spent,
                         "generation_ns": perf_counter_ns() - before,
                         "next_state": {"champion": champion, "streak": streak,
                                        "last_probe": last_probe}})
     return {"generations": history, "total_ns": perf_counter_ns() - start,
+            "discovery_limits": {"max_calls": max_discovery_calls, "soft_ns": discovery_stop_ns},
+            "discovery_calls": calls, "observed_discovery_ns": spent,
+            "discovery_overshoot_ns": max(0, spent - discovery_stop_ns) if discovery_stop_ns is not None else 0,
             "discovery_ns": sum(g["discovery_ns"] for g in history),
             "completed": sum(g["deployment"]["completed"] for g in history)}
 
