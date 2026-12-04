@@ -5,18 +5,22 @@ No deployment feedback enters selection. A fixed cadence control separates
 savings from doing less work from savings due to adaptive decisions.
 """
 import json
+from copy import deepcopy
 from statistics import median
 from time import perf_counter_ns
 from .meta_selection import SOLVERS, cohort, evaluate
-from .sat_probe import digest
+from .sat_probe import digest, check
 from .rsi06_inherited import run_arm
 
 MODES = ("direct", "inherited", "fixed_cadence", "adaptive_budget")
 
 
 def checked_evaluate(evaluator, solver, tasks):
-    """Reject malformed metrics before they can affect policy state."""
-    result = evaluator(solver, tasks)
+    """Verify SAT evidence against the original cohort before selection."""
+    supplied = deepcopy(tasks)
+    result = evaluator(solver, supplied)
+    if supplied != tasks:
+        raise ValueError("evaluator mutated cohort")
     if not isinstance(result, dict) or result.get("solver") != solver:
         raise ValueError("solver identity mismatch")
     completed = result.get("completed")
@@ -25,7 +29,29 @@ def checked_evaluate(evaluator, solver, tasks):
         raise ValueError("invalid completion count")
     if type(elapsed) is not int or elapsed <= 0:
         raise ValueError("invalid elapsed time")
-    return result
+    expected = {task["id"]: task for task in tasks}
+    if len(expected) != len(tasks):
+        raise ValueError("duplicate cohort task id")
+    rows = result.get("rows")
+    if not isinstance(rows, list) or len(rows) != len(tasks):
+        raise ValueError("missing or extra evidence rows")
+    seen = set()
+    verified = 0
+    for row in rows:
+        if not isinstance(row, dict) or type(row.get("id")) is not str:
+            raise ValueError("invalid evidence row")
+        task_id = row["id"]
+        if task_id not in expected or task_id in seen or "witness" not in row:
+            raise ValueError("unknown, duplicate or incomplete evidence row")
+        seen.add(task_id)
+        witness = row["witness"]
+        if witness is not None:
+            if not isinstance(witness, list) or not check(expected[task_id], witness)[0]:
+                raise ValueError("invalid SAT witness")
+            verified += 1
+    if verified != completed:
+        raise ValueError("completion count disagrees with certificates")
+    return deepcopy(result)
 
 
 def budget_arm(mode, schedule, evaluator=evaluate):
