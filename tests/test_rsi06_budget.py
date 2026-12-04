@@ -155,3 +155,51 @@ class AdaptiveBudgetTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 checked_evaluate(self.decisive, "g3", self.schedule[0][0],
                                  clock=lambda: next(ticks))
+
+    def test_call_quota_is_hard_and_deployment_continues(self):
+        for mode in ("fixed_cadence", "adaptive_budget"):
+            for quota in (0, 3, 4, 5, 8):
+                with self.subTest(mode=mode, quota=quota):
+                    wrapped, clock = self.clock_for(self.decisive)
+                    r = budget_arm(mode, self.schedule, wrapped, clock=clock,
+                                   max_discovery_calls=quota)
+                    self.assertEqual(r["discovery_calls"], quota // 4 * 4)
+                    self.assertEqual(r["completed"], 18)
+                    self.assertTrue(any(g["stop_reason"] == "call_quota"
+                                        for g in r["generations"]))
+                    self.assertEqual(r["discovery_calls"],
+                                     sum(len(g["search"]) for g in r["generations"]))
+
+    def test_soft_limit_retains_partial_cost_without_promotion(self):
+        def evaluator(solver, tasks):
+            return dict(self.decisive(solver, tasks),
+                        elapsed_ns={"g3": 10, "m22": 1, "mgh": 4, "g4": 5}[solver])
+        wrapped, clock = self.clock_for(evaluator)
+        r = budget_arm("adaptive_budget", self.schedule, wrapped, clock=clock,
+                       discovery_stop_ns=13)
+        self.assertEqual(r["discovery_calls"], 2)
+        self.assertEqual(r["observed_discovery_ns"], 13)
+        self.assertEqual(r["discovery_overshoot_ns"], 0)
+        self.assertEqual(r["completed"], 18)
+        self.assertTrue(all(g["winner"] == "g3" for g in r["generations"]))
+        self.assertEqual(r["generations"][0]["stop_reason"], "observed_time_limit")
+
+    def test_soft_limit_reports_overshoot(self):
+        wrapped, clock = self.clock_for(self.decisive)
+        r = budget_arm("fixed_cadence", self.schedule, wrapped, clock=clock,
+                       discovery_stop_ns=1)
+        self.assertEqual(r["discovery_calls"], 1)
+        self.assertEqual(r["observed_discovery_ns"], 2)
+        self.assertEqual(r["discovery_overshoot_ns"], 1)
+        self.assertEqual(r["completed"], 18)
+
+    def test_invalid_or_unsupported_limits(self):
+        for mode in ("fixed_cadence", "adaptive_budget"):
+            for value in (-1, True, 1.5):
+                for key in ("max_discovery_calls", "discovery_stop_ns"):
+                    with self.subTest(mode=mode, value=value, key=key):
+                        with self.assertRaises(ValueError):
+                            budget_arm(mode, self.schedule, self.decisive, **{key: value})
+        for mode in ("direct", "inherited"):
+            with self.assertRaises(ValueError):
+                budget_arm(mode, self.schedule, self.decisive, max_discovery_calls=4)
