@@ -24,3 +24,16 @@ class CrossFamilyTests(unittest.TestCase):
     def test_empty_calibration(self):
         with self.assertRaises(ValueError):
             fit_graph([], ("change_rate",))
+
+    def test_feature_extraction_once_per_cohort(self):
+        from unittest.mock import patch
+        rows = [{"tasks":[{"edges":[[0,1]]},{"edges":edges}],
+                 "beneficial":beneficial}
+                for edges,beneficial in (([[0,1]],True),([[1,2]],False),
+                                         ([[0,1],[1,2]],True))]
+        with patch("strataloop.cross_family_discovery.graph_features",
+                   wraps=graph_features) as extract:
+            result = fit_graph(rows, ("change_rate","clause_distance","joint_drift","combined_drift"))
+            self.assertEqual(extract.call_count,len(rows))
+        self.assertEqual(result["errors"],sum(
+            predict(result["rule"],r["tasks"]) != r["beneficial"] for r in rows))
