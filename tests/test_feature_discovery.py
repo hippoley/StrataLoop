@@ -34,3 +34,12 @@ class FeatureDiscoveryTests(unittest.TestCase):
                          {x["cohort_sha256"] for x in r["audit"]})
         self.assertEqual(r["feature_errors"], len(r["counterexamples"]))
         self.assertFalse(r["rsi_verified"])
+
+    def test_extract_once_per_training_cohort(self):
+        from unittest.mock import patch
+        rows=[{"tasks":workload(1,p),"beneficial":p>=2} for p in (1,2,3,6)]
+        with patch("strataloop.feature_discovery.features",wraps=features) as extract:
+            result=induce(rows)
+            self.assertEqual(extract.call_count,len(rows))
+        self.assertEqual(result["errors"],sum(
+            classify(result["rule"],row["tasks"])!=row["beneficial"] for row in rows))
