@@ -12,14 +12,32 @@ from .clause_harvest import candidates,replay
 
 MODES=("witness","fresh","incremental","portable")
 
+def replay_witness(task,target,witness):
+    """Reuse a source SAT assignment only after checking every target clause."""
+    from .external_dimacs import verify
+    if not verify(task,witness):
+        return {"status":"SOURCE_WITNESS_INVALID","witness":None,"stats":{}}
+    if not verify(target,witness):
+        return {"status":"WITNESS_REJECTED","witness":None,"stats":{}}
+    return {"status":"SAT_VERIFIED","witness":list(witness),
+            "stats":{"conflicts":0,"decisions":0,"propagations":0,"restarts":0}}
+
 def run(task,mode,restriction=1,conflicts=20000):
-    from pysat.solvers import Solver
     if mode not in MODES or type(restriction) is not int or not 1<=abs(restriction)<=task["n"]:
         raise ValueError("mode or restriction")
     if type(conflicts) is not int or not 1<=conflicts<=1000000:
         raise ValueError("conflicts")
     base=task["clauses"]
     target={**task,"clauses":base+[[restriction]]}
+    if mode=="witness":
+        from .external_dimacs import solve
+        start=perf_counter_ns()
+        source=solve(task,conflicts)
+        result=replay_witness(task,target,source["witness"]) if source["status"]=="SAT_VERIFIED" else {"status":source["status"],"witness":None,"stats":{}}
+        return {"source":source,"target":result,"proposals":0,
+                "transfer":{"accepted":[],"rows":[],"inspections":0},
+                "elapsed_ns":perf_counter_ns()-start}
+    from pysat.solvers import Solver
     def stage(solver,formula,assumptions=()):
         before=solver.accum_stats()
         solver.conf_budget(conflicts)
@@ -42,12 +60,7 @@ def run(task,mode,restriction=1,conflicts=20000):
             proposals=candidates(solver.get_proof() or [],task["n"])
         if mode=="incremental":
             result=stage(solver,target,[restriction])
-        if mode=="witness":
-            model=source["witness"]
-            result={"status":"SAT_VERIFIED" if verify(target,model) else "WITNESS_REJECTED",
-                    "witness":model if verify(target,model) else None,
-                    "stats":{"conflicts":0,"decisions":0,"propagations":0,"restarts":0}}
-    if mode not in ("incremental","witness"):
+    if mode!="incremental":
         if mode=="portable":
             transfer=replay(task["n"],target["clauses"],proposals)
         with Solver(name="g3",bootstrap_with=target["clauses"]+transfer["accepted"]) as solver:
