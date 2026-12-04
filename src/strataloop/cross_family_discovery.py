@@ -1,0 +1,102 @@
+"""Transfer the SAT feature grammar to graph coloring, not SAT performance labels.
+
+Compare fresh feature search with an inherited single feature, on equal
+target calibration and audit cohorts. Cost counts candidate evaluations;
+wall time is observational. No claim of general RSI.
+"""
+from fractions import Fraction
+from statistics import median
+from time import perf_counter_ns
+from .feature_discovery import expressions, induce, sample
+from .related_graph import stream, valid
+from .graph_composition import solve_stream
+from .sat_probe import digest
+
+
+def graph_features(tasks):
+    changed = distance = union = 0
+    for a,b in zip(tasks,tasks[1:]):
+        old,new = {tuple(e) for e in a["edges"]},{tuple(e) for e in b["edges"]}
+        changed += old != new
+        distance += len(old ^ new)
+        union += len(old | new)
+    return expressions({"change_rate":Fraction(changed,max(1,len(tasks)-1)),
+                        "clause_distance":Fraction(distance,max(1,union))})
+
+
+def observe(tasks):
+    trials=[]
+    for i in range(4):
+        arms={}
+        for mode in (("incremental","witness") if i%2==0 else ("witness","incremental")):
+            start=perf_counter_ns()
+            result=solve_stream(tasks,mode)
+            if len(result["rows"]) != len(tasks):
+                raise ValueError("incomplete graph rows")
+            for task,row in zip(tasks,result["rows"]):
+                if row["id"]!=task["id"] or not valid(task,row["coloring"]):
+                    raise ValueError("invalid graph certificate")
+            arms[mode]={"wall_ns":perf_counter_ns()-start,"rows":result["rows"]}
+        trials.append(arms)
+    base=median(t["incremental"]["wall_ns"] for t in trials)
+    reuse=median(t["witness"]["wall_ns"] for t in trials)
+    return {"tasks":tasks,"cohort_sha256":digest(tasks),"trials":trials,
+            "baseline_ns":base,"reuse_ns":reuse,
+            "beneficial":reuse<base}
+
+
+def fit_graph(rows, names):
+    if not rows:
+        raise ValueError("empty calibration")
+    candidates=[{"constant":v} for v in (False,True)]
+    vectors=[graph_features(r["tasks"]) for r in rows]
+    for name in names:
+        for threshold in sorted({v[name] for v in vectors})[1:]:
+            for increasing in (False,True):
+                candidates.append({"feature":name,"threshold":[threshold.numerator,threshold.denominator],
+                                   "increasing":increasing})
+    def score(rule):
+        return sum(predict(rule,r["tasks"])!=r["beneficial"] for r in rows)
+    ranked=sorted([(score(c),c) for c in candidates],key=lambda x:(x[0],len(x[1]),str(x[1])))
+    return {"rule":ranked[0][1],"errors":ranked[0][0],"candidate_count":len(candidates)}
+
+
+def predict(rule,tasks):
+    if "constant" in rule:
+        return rule["constant"]
+    return (graph_features(tasks)[rule["feature"]]>=Fraction(*rule["threshold"]))==rule["increasing"]
+
+
+def experiment():
+    start=perf_counter_ns()
+    source=[sample(s,p,6,r) for s in (9101,9103) for p in (1,2,3,6)
+            for r in ("invert","one_bit")]
+    inherited=induce(source)
+    source_ns=perf_counter_ns()-start
+    calibration=[observe(stream(s,r,n=30,turns=16))
+                 for s in (10101,10103) for r in ("stable","drift","independent")]
+    names=("change_rate","clause_distance","joint_drift","combined_drift")
+    chosen=inherited["rule"].get("feature")
+    arms={}
+    for name,features in (("fresh",names),("inherited",(chosen,) if chosen else ())):
+        before=perf_counter_ns()
+        fitted=fit_graph(calibration,features)
+        arms[name]={"fit":fitted,"fit_ns":perf_counter_ns()-before,
+                    "rule_sha256":digest(fitted["rule"])}
+    audit=[observe(stream(s,r,n=40,turns=24))
+           for s in (11101,11103) for r in ("stable","drift","independent")]
+    for arm in arms.values():
+        rule=arm["fit"]["rule"]
+        arm["audit_errors"]=sum(predict(rule,r["tasks"])!=r["beneficial"] for r in audit)
+        arm["policy_ns"]=sum(r["reuse_ns"] if predict(rule,r["tasks"]) else r["baseline_ns"] for r in audit)
+    return {"schema":"strataloop.cross-family-discovery.v1",
+            "source":source,"source_fit":inherited,"source_ns":source_ns,
+            "calibration":calibration,"audit":audit,"arms":arms,
+            "total_ns":perf_counter_ns()-start,
+            "status":"CANDIDATE_SEARCH_REDUCTION" if arms["inherited"]["fit"]["candidate_count"]<arms["fresh"]["fit"]["candidate_count"] and arms["inherited"]["audit_errors"]<=arms["fresh"]["audit_errors"] else "NO_VERIFIED_IMPROVEMENT",
+            "rsi_verified":False}
+
+
+if __name__=="__main__":
+    import json
+    print(json.dumps(experiment(),sort_keys=True,allow_nan=False))
