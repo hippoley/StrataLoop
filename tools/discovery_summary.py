@@ -22,7 +22,11 @@ def main():
         json.dump(report, f, sort_keys=True, allow_nan=False)
     print(json.dumps({"experiment": "cross_family", "status": report["status"],
                       "source_ns": report["source_ns"], "total_ns": report["total_ns"],
-                      "arms": report["arms"], "rsi_verified": False}, sort_keys=True))
+                      "arms": report["arms"], "calibration_ns": report["calibration_ns"],
+                      "fixed_baselines_ns": report["fixed_baselines_ns"],
+                      "cold_net_saving_ns": report["cold_net_saving_ns"],
+                      "warm_net_saving_ns": report["warm_net_saving_ns"],
+                      "cost_scope": report["cost_scope"], "rsi_verified": False}, sort_keys=True))
 
 
 if __name__ == "__main__":
