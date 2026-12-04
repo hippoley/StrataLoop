@@ -56,7 +56,15 @@ def fit_graph(rows, names):
                 candidates.append({"feature":name,"threshold":[threshold.numerator,threshold.denominator],
                                    "increasing":increasing})
     def score(rule):
-        return sum(predict(rule,r["tasks"])!=r["beneficial"] for r in rows)
+        # Reuse precomputed feature vectors: do not recompute the entire
+        # cohort for every candidate. Identical decision semantics.
+        if "constant" in rule:
+            predictions = [rule["constant"]]*len(rows)
+        else:
+            threshold = Fraction(*rule["threshold"])
+            predictions = [(v[rule["feature"]] >= threshold) == rule["increasing"]
+                           for v in vectors]
+        return sum(p != r["beneficial"] for p,r in zip(predictions,rows))
     ranked=sorted([(score(c),c) for c in candidates],key=lambda x:(x[0],len(x[1]),str(x[1])))
     return {"rule":ranked[0][1],"errors":ranked[0][0],"candidate_count":len(candidates)}
 
