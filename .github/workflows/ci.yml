@@ -483,6 +483,10 @@ jobs:
         run: |
           timeout 240s python -m strataloop.sat_knowledge_lifetime external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" --miss-cnf external-inputs/uf125-01.cnf --miss-sha256 "$(sha256sum external-inputs/uf125-01.cnf | cut -d ' ' -f 1)" > sat-knowledge-lifetime.json
           python -c 'import json; r=json.load(open("sat-knowledge-lifetime.json")); print({k:v for k,v in r.items() if k!="rows"})'
+      - name: Measure bounded SAT archive pressure and invariant collisions
+        run: |
+          python -m strataloop.sat_knowledge_pressure > sat-knowledge-pressure.json
+          cat sat-knowledge-pressure.json
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
@@ -493,4 +497,5 @@ jobs:
             clause-replay.json
             sat-encoding-economics.json
             sat-knowledge-lifetime.json
+            sat-knowledge-pressure.json
           if-no-files-found: error

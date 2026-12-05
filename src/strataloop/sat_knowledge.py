@@ -48,7 +48,9 @@ class SatKnowledge:
         lookup_start=perf_counter_ns()
         with self.store.transaction() as db:
             rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND fingerprint=? AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
-                            (n,len(clauses),fingerprint,MAX_PAYLOAD,identity,identity,MAX_CANDIDATES)).fetchall()
+                            (n,len(clauses),fingerprint,MAX_PAYLOAD,identity,identity,MAX_CANDIDATES+1)).fetchall()
+        truncated=len(rows)>MAX_CANDIDATES
+        rows=rows[:MAX_CANDIDATES]
         for key,payload in rows:
             attempts+=1
             try:
@@ -113,7 +115,7 @@ class SatKnowledge:
                         db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
-                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"invalid_entries":invalid,"saved":saved,
+                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"invalid_entries":invalid,"saved":saved,
                 "lookup_ns":lookup_ns,"solver_ns":solver_ns,"save_ns":perf_counter_ns()-save_start,
                 "elapsed_ns":perf_counter_ns()-start,"solver_stats":stats,
                 "execution_authorized":False,"rsi_verified":False}
