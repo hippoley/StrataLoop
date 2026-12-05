@@ -324,6 +324,24 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python -m unittest discover -s tests -p test_evidence_compiler.py -v
+      - name: Revalidate pinned external SAT evidence (no solver)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15906082897/zip > clause-history.zip
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 "https://raw.githubusercontent.com/jayelm/satyrs/753a7ca1944100a5dd56b4de9a9980cb878e2a9a/tests/uf250-01.cnf" -o clause-history.cnf
+          test "$(git hash-object clause-history.cnf)" = "1ec1f11dde79348d436f0a8a88686e62f26251e9"
+          python -m strataloop.clause_evidence clause-history.zip clause-history.cnf > clause-history-receipt.json
+          python tools/audit_clause_history.py clause-history.zip clause-history.cnf | tee clause-history-discrimination.json
+          python -c 'import json; r=json.load(open("clause-history-receipt.json")); assert r["verified_certificates"]==33; assert r["verified_clause_acceptances"]==128; assert r["research_hint"]=="defer_first32_replay"; assert r["execution_authorized"] is False; print(r)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-clause-history
+          path: |
+            clause-history-receipt.json
+            clause-history-discrimination.json
+          if-no-files-found: error
       - name: Retrieve pinned historical artifact
         env:
           GH_TOKEN: ${{ github.token }}
