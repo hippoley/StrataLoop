@@ -1,0 +1,35 @@
+import unittest
+from strataloop.sat_encoding_economics import reencode,measure
+from strataloop.external_dimacs import verify
+
+class SatEncodingEconomicsTests(unittest.TestCase):
+    def setUp(self):
+        self.task={"n":3,"clauses":[[1,-2],[2,3],[-3]],"sha256":"fixture"}
+        self.target,self.mapping=reencode(self.task,72101)
+        self.witness=[1,1,0]
+
+    def test_known_and_discovered_do_not_solve_on_hit(self):
+        def forbidden(_):
+            self.fail("unexpected fallback")
+        for mode in ("known","discovered"):
+            r=measure(self.task,self.target,self.witness,self.mapping,mode,solver=forbidden)
+            self.assertEqual(r["reuse"],"HIT")
+            self.assertTrue(verify(self.target,r["witness"]))
+
+    def test_matcher_miss_pays_fallback(self):
+        from strataloop.scoped_sat import transfer_encoding_witness
+        model=transfer_encoding_witness(3,self.task["clauses"],self.target["clauses"],self.mapping,self.witness)["witness"]
+        calls=[]
+        def solver(target):
+            calls.append(target)
+            return {"status":"SAT_VERIFIED","witness":model}
+        r=measure(self.task,self.target,self.witness,self.mapping,"discovered",solver=solver,
+                  matcher=lambda *_:{"status":"NOT_PROVEN","mapping":None})
+        self.assertEqual(calls,[self.target])
+        self.assertTrue(r["fallback"])
+        self.assertEqual(r["reuse"],"MISS")
+
+    def test_forged_solver_witness_rejected(self):
+        with self.assertRaises(ValueError):
+            measure(self.task,self.target,self.witness,self.mapping,"native",
+                    solver=lambda _:{"status":"SAT_VERIFIED","witness":[0,0,0]})
