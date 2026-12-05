@@ -487,6 +487,10 @@ jobs:
         run: |
           python -m strataloop.sat_knowledge_pressure > sat-knowledge-pressure.json
           cat sat-knowledge-pressure.json
+      - name: Measure candidate component fingerprint ablation
+        run: |
+          python -m strataloop.sat_fingerprint_ablation > sat-fingerprint-ablation.json
+          cat sat-fingerprint-ablation.json
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
@@ -498,4 +502,5 @@ jobs:
             sat-encoding-economics.json
             sat-knowledge-lifetime.json
             sat-knowledge-pressure.json
+            sat-fingerprint-ablation.json
           if-no-files-found: error
