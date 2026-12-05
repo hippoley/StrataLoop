@@ -60,3 +60,38 @@ class SatEncodingEconomicsTests(unittest.TestCase):
         rows[0]["arms"]["discovered"]["status"]="UNRESOLVED"
         r=coverage_comparison(rows,50)
         self.assertTrue(all(p["cold_saving_ns"] is None for p in r["whole_batch_pairs"].values()))
+
+
+class PortfolioTests(unittest.TestCase):
+    def test_shared_budget_and_early_stop(self):
+        from strataloop.sat_encoding_economics import portfolio
+        task={"n":1,"clauses":[[1]]}
+        calls=[]
+        def solver(task,conflicts,solver_name):
+            calls.append((solver_name,conflicts))
+            success=solver_name=="m22"
+            return {"status":"SAT_VERIFIED" if success else "UNRESOLVED",
+                    "witness":[1] if success else None,"solver_stats":{"conflicts":2}}
+        r=portfolio(task,conflicts=12,solver=solver)
+        self.assertEqual(calls,[("g3",4),("m22",5)])
+        self.assertEqual(r["observed_conflicts"],4)
+        self.assertFalse(r["budget_overshot"])
+
+    def test_overshoot_stops_further_attempts(self):
+        from strataloop.sat_encoding_economics import portfolio
+        calls=[]
+        def solver(task,conflicts,solver_name):
+            calls.append(solver_name)
+            return {"status":"UNRESOLVED","witness":None,"solver_stats":{"conflicts":13}}
+        r=portfolio({"n":1,"clauses":[[1]]},conflicts=12,solver=solver)
+        self.assertEqual(calls,["g3"])
+        self.assertTrue(r["budget_overshot"])
+
+    def test_full_portfolio_is_explicitly_more_expensive(self):
+        from strataloop.sat_encoding_economics import portfolio
+        def solver(task,conflicts,solver_name):
+            return {"status":"UNRESOLVED","witness":None,"solver_stats":{"conflicts":conflicts}}
+        r=portfolio({"n":1,"clauses":[[1]]},conflicts=12,full=True,solver=solver)
+        self.assertEqual(r["total_conflict_budget"],36)
+        self.assertEqual(r["observed_conflicts"],36)
+        self.assertEqual(len(r["portfolio_attempts"]),3)
