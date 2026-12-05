@@ -85,22 +85,74 @@ def run(archive,targets,enhanced):
     return {"build_ns":build_ns,"query_ns":query_ns,"total_ns":build_ns+query_ns,
             "checked":checked,"hits":hits,"truncated_queries":truncated}
 
+def run_lazy(archive,targets):
+    """Refine only a crowded base bucket, memoizing component signatures.
+    Preserve archive order and the same eight expensive-check budget.
+    """
+    start=perf_counter_ns()
+    index={}
+    for i,item in enumerate(archive):
+        index.setdefault(key(item,False),[]).append((i,item))
+    build_ns=perf_counter_ns()-start
+    start=perf_counter_ns()
+    checked=hits=truncated=refined=0
+    signatures={}
+    for target in targets:
+        candidates=index.get(key(target,False),[])
+        if len(candidates)>8:
+            refined+=1
+            signature=component_sizes(target["n"],target["clauses"])
+            filtered=[]
+            for i,item in candidates:
+                if i not in signatures:
+                    signatures[i]=component_sizes(item["n"],item["clauses"])
+                if signatures[i]==signature:
+                    filtered.append((i,item))
+            candidates=filtered
+        truncated+=len(candidates)>8
+        for _,item in candidates[:8]:
+            checked+=1
+            evidence=discover_mapping(target["n"],item["clauses"],target["clauses"])
+            if evidence["status"]=="EQUIVALENT_ENCODING":
+                hits+=1
+                break
+    query_ns=perf_counter_ns()-start
+    return {"build_ns":build_ns,"query_ns":query_ns,"total_ns":build_ns+query_ns,
+            "checked":checked,"hits":hits,"truncated_queries":truncated,
+            "refined_queries":refined,"archive_signatures_computed":len(signatures)}
+
+def mixed_cohort(seed):
+    # Mixed buckets; only the two collision buckets are crowded.
+    archive=[]
+    targets=[]
+    for kind in ("separable","residual","positive"):
+        a,b=cohort(seed,kind)
+        archive.extend(a[:4] if kind=="positive" else a)
+        targets.extend(b)
+    Random(seed).shuffle(targets)
+    return archive,targets
+
 def experiment():
     rows=[]
     for seed in (88101,88103,88107):
-        for kind in ("separable","residual","positive"):
-            archive,targets=cohort(seed,kind)
+        for kind in ("separable","residual","positive","mixed"):
+            archive,targets=mixed_cohort(seed) if kind=="mixed" else cohort(seed,kind)
             arms={}
-            for enhanced in ((False,True) if seed%4==1 else (True,False)):
-                arms["enhanced" if enhanced else "base"]=run(archive,targets,enhanced)
-            if arms["base"]["hits"]!=arms["enhanced"]["hits"]:
+            modes=("base","enhanced","lazy")
+            i=(88101,88103,88107).index(seed)
+            for mode in modes[i:]+modes[:i]:
+                arms[mode]=run_lazy(archive,targets) if mode=="lazy" else run(archive,targets,mode=="enhanced")
+            if len({a["hits"] for a in arms.values()})!=1:
                 raise ValueError("retrieval regression")
             if kind=="positive" and arms["base"]["hits"]!=len(targets):
                 raise ValueError("positive control")
-            if kind!="positive" and arms["base"]["hits"]:
+            if kind=="mixed" and arms["base"]["hits"]!=8:
+                raise ValueError("mixed positive control")
+            if kind in ("separable","residual") and arms["base"]["hits"]:
                 raise ValueError("false equivalence")
             rows.append({"seed":seed,"kind":kind,"arms":arms})
-    return {"schema":"strataloop.sat-fingerprint-ablation.v1","rows":rows,
+    return {"schema":"strataloop.sat-fingerprint-ablation.v2","rows":rows,
+            "mixed_totals_ns":{mode:sum(r["arms"][mode]["total_ns"] for r in rows if r["kind"]=="mixed") for mode in ("base","enhanced","lazy")},
             "all_cost_included_for_index_probe":True,"deployment_authorized":False,
             "rsi_verified":False,"scope":"in-memory synthetic index ablation; no SQLite or solver economics"}
 

@@ -22,7 +22,7 @@ class FingerprintAblationTests(unittest.TestCase):
         self.assertEqual(key(a,True),key(b,True))
     def test_ablation_retains_positive_control(self):
         r=experiment()
-        self.assertEqual(len(r["rows"]),9)
+        self.assertEqual(len(r["rows"]),12)
         for row in r["rows"]:
             a,b=row["arms"]["base"],row["arms"]["enhanced"]
             if row["kind"]=="separable":
@@ -34,4 +34,22 @@ class FingerprintAblationTests(unittest.TestCase):
             else:
                 self.assertEqual(a["hits"],8)
                 self.assertEqual(b["hits"],8)
+            self.assertEqual(row["arms"]["lazy"]["hits"],a["hits"])
         self.assertFalse(r["deployment_authorized"])
+
+
+    def test_lazy_skips_sparse_bucket(self):
+        from strataloop.sat_fingerprint_ablation import cohort,run_lazy
+        archive,targets=cohort(88101,"positive")
+        r=run_lazy(archive[:4],targets)
+        self.assertEqual(r["hits"],8)
+        self.assertEqual(r["refined_queries"],0)
+        self.assertEqual(r["archive_signatures_computed"],0)
+
+    def test_lazy_memoizes_crowded_bucket(self):
+        from strataloop.sat_fingerprint_ablation import cohort,run_lazy
+        archive,targets=cohort(88101,"separable")
+        r=run_lazy(archive,targets)
+        self.assertEqual(r["checked"],0)
+        self.assertEqual(r["refined_queries"],8)
+        self.assertEqual(r["archive_signatures_computed"],16)
