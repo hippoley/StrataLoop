@@ -4,6 +4,7 @@ Local SQLite data cache; not an authorization service. Every returned
 witness is checked against the current formula. No UNSAT caching.
 """
 import json
+import re
 from time import perf_counter_ns
 from .atomic_knowledge import KnowledgeStore
 from .external_dimacs import parse,solve,verify,MAX_BYTES
@@ -20,6 +21,18 @@ class SatKnowledge:
         self.store.initialize_sat_archive()
         self.solver=solver
 
+    def revoke_formula(self,identity):
+        """Permanently exclude this exact formula identity from local reuse.
+
+        This is not scoped-SAT receipt revocation or a semantic class ban.
+        Native solving remains available, but the tombstone blocks caching.
+        """
+        if type(identity) is not str or re.fullmatch(r"[0-9a-f]{64}",identity) is None:
+            raise ValueError("formula identity")
+        with self.store.transaction() as db:
+            db.execute("INSERT OR IGNORE INTO sat_archive_revoked VALUES(?)",(identity,))
+            db.execute("DELETE FROM sat_archive WHERE identity=?",(identity,))
+
     def solve(self,raw,expected_sha256,conflicts=20000):
         if type(conflicts) is not int or not 1<=conflicts<=1000000:
             raise ValueError("conflict budget")
@@ -33,8 +46,8 @@ class SatKnowledge:
         invalid=0
         lookup_start=perf_counter_ns()
         with self.store.transaction() as db:
-            rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND length(CAST(payload AS BLOB))<=? ORDER BY (identity=?) DESC,identity LIMIT ?",
-                            (n,len(clauses),MAX_PAYLOAD,identity,MAX_CANDIDATES)).fetchall()
+            rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
+                            (n,len(clauses),MAX_PAYLOAD,identity,identity,MAX_CANDIDATES)).fetchall()
         for key,payload in rows:
             attempts+=1
             try:
@@ -55,7 +68,14 @@ class SatKnowledge:
                     candidate=transfer_encoding_witness(n,old["clauses"],clauses,found["mapping"],entry["witness"])["witness"]
                     kind="structural"
                 if verify(task,candidate):
-                    witness,route=candidate,kind
+                    # Linearize the local reuse decision against revocation
+                    # and replacement after expensive matching outside the lock.
+                    with self.store.transaction() as db:
+                        live=db.execute("SELECT payload FROM sat_archive WHERE identity=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",
+                                        (key,identity)).fetchone()
+                        if live is None or live[0]!=payload:
+                            continue
+                        witness,route=candidate,kind
                     break
                 raise ValueError("target witness")
             except (ValueError,TypeError,KeyError,RecursionError,OverflowError):
@@ -80,13 +100,16 @@ class SatKnowledge:
             raise ValueError("unexpected witness")
         save_start=perf_counter_ns()
         saved=False
-        if status=="SAT_VERIFIED":
+        # Do not materialize derived aliases: a revoked source must not
+        # silently survive as a newly cached structural copy.
+        if status=="SAT_VERIFIED" and route=="native":
             payload=json.dumps({"n":n,"clauses":clauses,"witness":witness},separators=(",",":"),allow_nan=False)
             if len(payload.encode("utf-8"))<=MAX_PAYLOAD:
                 with self.store.transaction() as db:
-                    db.execute("INSERT OR REPLACE INTO sat_archive VALUES(?,?,?,?)",(identity,n,len(clauses),payload))
-                    db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
-                saved=True
+                    cur=db.execute("INSERT OR REPLACE INTO sat_archive SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,identity))
+                    saved=cur.rowcount==1
+                    if saved:
+                        db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
                 "candidates_checked":attempts,"invalid_entries":invalid,"saved":saved,

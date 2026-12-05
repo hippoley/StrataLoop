@@ -48,3 +48,44 @@ class SatKnowledgeTests(unittest.TestCase):
         s=SatKnowledge(self.path,lambda task,conflicts:{"status":"SAT_VERIFIED","witness":[0,0,0]})
         with self.assertRaises(ValueError):
             run(s,self.a)
+
+
+    def test_revoked_formula_cannot_be_repopulated(self):
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        s.revoke_formula(first["formula_sha256"])
+        result=run(SatKnowledge(self.path,self.native),self.a)
+        self.assertEqual(result["route"],"native")
+        self.assertFalse(result["saved"])
+        self.assertFalse(run(s,self.a)["saved"])
+
+    def test_structural_alias_not_persisted_and_revocation_blocks_source(self):
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        self.assertFalse(run(s,self.b)["saved"])
+        s.revoke_formula(first["formula_sha256"])
+        other=SatKnowledge(self.path,lambda task,conflicts:{"status":"SAT_VERIFIED","witness":[0,1,1]})
+        self.assertEqual(run(other,self.b)["route"],"native")
+
+    def test_revocation_during_matching(self):
+        from unittest.mock import patch
+        from strataloop.sat_encoding_match import discover_mapping
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        def race(*args):
+            result=discover_mapping(*args)
+            s.revoke_formula(first["formula_sha256"])
+            return result
+        other=SatKnowledge(self.path,lambda task,conflicts:{"status":"SAT_VERIFIED","witness":[0,1,1]})
+        with patch("strataloop.sat_knowledge.discover_mapping",side_effect=race):
+            self.assertEqual(run(other,self.b)["route"],"native")
+
+    def test_fresh_python_process_can_reuse(self):
+        import subprocess,sys,json
+        run(SatKnowledge(self.path,self.native),self.a)
+        script=("import sys,json,hashlib; from strataloop.sat_knowledge import SatKnowledge; "
+                "raw=bytes.fromhex(sys.argv[2]); "
+                "s=SatKnowledge(sys.argv[1],solver=lambda *a,**k: (_ for _ in ()).throw(RuntimeError('unexpected native call'))); "
+                "print(json.dumps(s.solve(raw,hashlib.sha256(raw).hexdigest())))")
+        out=subprocess.check_output([sys.executable,"-c",script,str(self.path),self.b.hex()],timeout=15)
+        self.assertEqual(json.loads(out)["route"],"structural")

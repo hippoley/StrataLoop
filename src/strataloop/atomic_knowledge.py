@@ -35,6 +35,7 @@ class KnowledgeStore:
         with self.transaction() as db:
             db.execute("CREATE TABLE IF NOT EXISTS sat_archive (identity TEXT PRIMARY KEY, n INTEGER NOT NULL, m INTEGER NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE INDEX IF NOT EXISTS sat_archive_scope ON sat_archive(n,m,identity)")
+            db.execute("CREATE TABLE IF NOT EXISTS sat_archive_revoked (identity TEXT PRIMARY KEY)")
 
     def set_context(self, *, n, base, assumptions):
         validate_formula(n, base)
