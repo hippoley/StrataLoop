@@ -255,3 +255,36 @@ class SatKnowledgeTests(unittest.TestCase):
             r=s.backfill_components()
         self.assertEqual((r["quarantined"],r["stale"]),(0,1))
         self.assertEqual(s.backfill_components()["updated"],1)
+
+
+    def test_lru_preserves_recently_reused_source_across_reopen(self):
+        def native(task,conflicts):
+            return {"status":"SAT_VERIFIED","witness":[1]*task["n"]}
+        items=[raw([[1]],n) for n in (2,3,4)]
+        s=SatKnowledge(self.path,native,eviction="lru",capacity=2)
+        first=run(s,items[0])["formula_sha256"]
+        second=run(s,items[1])["formula_sha256"]
+        s=SatKnowledge(self.path,native,eviction="lru",capacity=2)
+        self.assertEqual(run(s,items[0])["route"],"exact")
+        third=run(s,items[2])["formula_sha256"]
+        with s.store.transaction() as db:
+            ids={r[0] for r in db.execute("SELECT identity FROM sat_archive")}
+        self.assertEqual(ids,{first,third})
+        self.assertNotIn(second,ids)
+
+    def test_lru_structural_hit_touches_source_not_alias(self):
+        s=SatKnowledge(self.path,self.native,eviction="lru",capacity=2)
+        first=run(s,self.a)["formula_sha256"]
+        with s.store.transaction() as db:
+            old=db.execute("SELECT last_used FROM sat_archive").fetchone()[0]
+        self.assertEqual(run(s,self.b)["route"],"structural")
+        with s.store.transaction() as db:
+            rows=db.execute("SELECT identity,last_used FROM sat_archive").fetchall()
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0][0],first)
+        self.assertGreater(rows[0][1],old)
+
+    def test_eviction_policy_validation(self):
+        for kwargs in ({"capacity":0},{"capacity":True},{"eviction":"unknown"}):
+            with self.assertRaises(ValueError):
+                SatKnowledge(self.path,**kwargs)

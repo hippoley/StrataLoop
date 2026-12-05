@@ -17,13 +17,23 @@ MAX_PAYLOAD=1024*1024
 MAX_CANDIDATES=8
 
 class SatKnowledge:
-    def __init__(self,path,solver=solve,refine=False):
+    def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES):
+        if eviction not in ("digest","lru") or type(capacity) is not int or not 1<=capacity<=MAX_ENTRIES:
+            raise ValueError("archive policy")
+        self.eviction=eviction
+        self.capacity=capacity
         if type(refine) is not bool:
             raise ValueError("refine")
         self.refine=refine
         self.store=KnowledgeStore(path)
         self.store.initialize_sat_archive()
         self.solver=solver
+
+    @staticmethod
+    def _touch(db,identity):
+        # A transaction-local logical sequence avoids clock skew between processes.
+        db.execute("UPDATE sat_archive_clock SET tick=tick+1 WHERE id=1")
+        db.execute("UPDATE sat_archive SET last_used=(SELECT tick FROM sat_archive_clock WHERE id=1) WHERE identity=?",(identity,))
 
     def revoke_formula(self,identity):
         """Permanently exclude this exact formula identity from local reuse.
@@ -131,6 +141,8 @@ class SatKnowledge:
                                         (key,identity)).fetchone()
                         if live is None or live[0]!=payload:
                             continue
+                        if self.eviction=="lru":
+                            self._touch(db,key)
                         witness,route=candidate,kind
                     break
                 raise ValueError("target witness")
@@ -167,10 +179,14 @@ class SatKnowledge:
                     saved=cur.rowcount==1
                     if saved:
                         db.execute("DELETE FROM sat_archive_quarantine WHERE identity=?",(identity,))
-                        db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
+                        if self.eviction=="lru":
+                            self._touch(db,identity)
+                            db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY last_used,identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,self.capacity))
+                        else:
+                            db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,self.capacity))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
-                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"refined":refined,"invalid_entries":invalid,"saved":saved,
+                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"eviction":self.eviction,"capacity":self.capacity,"refined":refined,"invalid_entries":invalid,"saved":saved,
                 "lookup_ns":lookup_ns,"solver_ns":solver_ns,"save_ns":perf_counter_ns()-save_start,
                 "elapsed_ns":perf_counter_ns()-start,"solver_stats":stats,
                 "execution_authorized":False,"rsi_verified":False}
