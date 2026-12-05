@@ -83,3 +83,48 @@ def verify_wire(raw):
         return verify(value["receipt"], **{**ctx, "revoked": set(ctx["revoked"])})
     except (ValueError, TypeError, OverflowError, RecursionError):
         return {"decision": "invalid"}
+
+
+def encoding_equivalence(n,source,target,mapping):
+    """Verify a supplied variable permutation and clause multiset equality.
+
+    Mapping maps source variable i to target variable mapping[i-1].
+    This is a sufficient structural equivalence witness, not a complete
+    semantic equivalence solver. Neither timing nor policy is transferred.
+    """
+    from collections import Counter
+    validate_formula(n,source)
+    validate_formula(n,target)
+    if (type(mapping) is not list or len(mapping)!=n
+            or any(type(v) is not int or not 1<=v<=n for v in mapping)
+            or len(set(mapping))!=n):
+        raise ValueError("invalid variable permutation")
+    def mapped(lit):
+        v=mapping[abs(lit)-1]
+        return v if lit>0 else -v
+    a=Counter(tuple(sorted(mapped(lit) for lit in clause)) for clause in source)
+    b=Counter(tuple(sorted(clause)) for clause in target)
+    return {"status":"EQUIVALENT_ENCODING" if a==b else "NOT_PROVEN",
+            "source_sha256":digest({"n":n,"base":source}),
+            "target_sha256":digest({"n":n,"base":target}),
+            "mapping_sha256":digest(mapping),
+            "performance_transfer_authorized":False,
+            "research_deferral_authorized":False,"execution_authorized":False,
+            "rsi_verified":False}
+
+
+def transfer_encoding_witness(n,source,target,mapping,assignment):
+    """Check both formulas before returning a mapped witness."""
+    evidence=encoding_equivalence(n,source,target,mapping)
+    if evidence["status"]!="EQUIVALENT_ENCODING":
+        return {**evidence,"witness":None}
+    if (type(assignment) is not list or len(assignment)!=n
+            or any(type(v) is not int or v not in (0,1) for v in assignment)
+            or not satisfies(source,assignment)):
+        raise ValueError("invalid source witness")
+    result=[0]*n
+    for i,v in enumerate(mapping):
+        result[v-1]=assignment[i]
+    if not satisfies(target,result):
+        raise ValueError("invalid mapped witness")
+    return {**evidence,"witness":result}
