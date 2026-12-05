@@ -40,9 +40,28 @@ def witness_or_solve(task,target,witness,solve_target):
     if result["status"]=="SAT_VERIFIED":
         return {**result,"reuse_status":"HIT"}
     fallback=solve_target(target)
-    if fallback["status"]=="SAT_VERIFIED" and not verify(target,fallback.get("witness")):
-        raise ValueError("invalid fallback certificate")
-    return {**fallback,"reuse_status":result["status"]}
+    return {**checked_stage(target,fallback),"reuse_status":result["status"]}
+
+def checked_stage(formula,receipt):
+    """Normalize solver evidence without claiming unverified UNSAT or timing."""
+    if not isinstance(receipt,dict) or receipt.get("status") not in (
+            "SAT_VERIFIED","UNSAT_UNVERIFIED","UNRESOLVED"):
+        raise ValueError("unknown solver status")
+    status=receipt["status"]
+    witness=receipt.get("witness")
+    if status=="SAT_VERIFIED":
+        if not verify(formula,witness):
+            raise ValueError("invalid fallback certificate")
+        witness=list(witness)
+    elif witness is not None:
+        raise ValueError("unexpected witness for incomplete result")
+    stats=receipt.get("solver_stats",receipt.get("stats"))
+    keys={"conflicts","decisions","propagations","restarts"}
+    if not isinstance(stats,dict) or set(stats)!=keys or any(
+            type(v) is not int or v<0 for v in stats.values()):
+        raise ValueError("invalid solver statistics")
+    return {"status":status,"witness":witness,"stats":dict(stats)}
+
 
 def run(task,mode,restriction=1,conflicts=20000):
     if mode not in MODES or type(restriction) is not int or not 1<=abs(restriction)<=task["n"]:
@@ -54,7 +73,7 @@ def run(task,mode,restriction=1,conflicts=20000):
     if mode=="witness":
         from .external_dimacs import solve
         start=perf_counter_ns()
-        source=solve(task,conflicts)
+        source=checked_stage(task,solve(task,conflicts))
         result=witness_or_solve(task,target,source["witness"],lambda formula: solve(formula,conflicts))
         return {"source":source,"target":result,"proposals":0,
                 "transfer":{"accepted":[],"rows":[],"inspections":0},

@@ -46,7 +46,7 @@ class WitnessReplayTests(unittest.TestCase):
         calls=[]
         def fallback(formula):
             calls.append(formula)
-            return {"status":"SAT_VERIFIED","witness":[0,1],"stats":{}}
+            return {"status":"SAT_VERIFIED","witness":[0,1],"solver_stats":{"conflicts":2,"decisions":3,"propagations":4,"restarts":1}}
         result=witness_or_solve(task,target,[1,0],fallback)
         self.assertEqual(calls,[target])
         self.assertEqual(result["reuse_status"],"WITNESS_REJECTED")
@@ -57,3 +57,34 @@ class WitnessReplayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             witness_or_solve(task,target_formula(task,-1),[1,0],
                              lambda _: {"status":"SAT_VERIFIED","witness":[1,0]})
+
+    def test_fallback_statistics_normalized(self):
+        task={"n":2,"clauses":[[1,2]],"sha256":"fixture"}
+        target=target_formula(task,-1)
+        stats={"conflicts":2,"decisions":3,"propagations":4,"restarts":1}
+        result=witness_or_solve(task,target,[1,0],lambda _: {
+            "status":"SAT_VERIFIED","witness":[0,1],"solver_stats":stats})
+        self.assertEqual(result["stats"],stats)
+        self.assertNotIn("solver_stats",result)
+
+    def test_unknown_fallback_status_rejected(self):
+        task={"n":2,"clauses":[[1,2]],"sha256":"fixture"}
+        with self.assertRaises(ValueError):
+            witness_or_solve(task,target_formula(task,-1),[1,0],
+                             lambda _: {"status":"PASS"})
+
+    def test_unresolved_not_promoted(self):
+        task={"n":2,"clauses":[[1,2]],"sha256":"fixture"}
+        result=witness_or_solve(task,target_formula(task,-1),[1,0],lambda _: {
+            "status":"UNRESOLVED","witness":None,
+            "solver_stats":{"conflicts":20,"decisions":30,"propagations":40,"restarts":1}})
+        self.assertEqual(result["status"],"UNRESOLVED")
+        self.assertIsNone(result["witness"])
+
+    def test_bad_statistics_rejected(self):
+        task={"n":2,"clauses":[[1,2]],"sha256":"fixture"}
+        for bad in (-1,True,1.5):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                witness_or_solve(task,target_formula(task,-1),[1,0],lambda _: {
+                    "status":"SAT_VERIFIED","witness":[0,1],
+                    "stats":{"conflicts":bad,"decisions":3,"propagations":4,"restarts":1}})
