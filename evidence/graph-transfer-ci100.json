@@ -1,0 +1,98 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "3ab40a32bfc864e1c562e2b3648f1f5401c003e9",
+    "run_id": 47007799813,
+    "job_id": 143917514445,
+    "artifact_id": 15673406822,
+    "artifact_zip_sha256": "cd6a931863ae9ab2a8dadb1227dd251816fbd77bce7c7fd04947cd019b8d6df7",
+    "scope": "CI job log observations; archive not independently downloaded"
+  },
+  "median_total_ns": {
+    "4103": {
+      "direct": 32033952.5,
+      "one_shot": 36208183
+    },
+    "4201": {
+      "direct": 31639738,
+      "one_shot": 36557129.5
+    },
+    "4303": {
+      "direct": 31605476.5,
+      "one_shot": 35559126.5
+    }
+  },
+  "raw_ns": {
+    "4103": {
+      "direct": [
+        41924675,
+        32348898,
+        31315783,
+        31719007,
+        32531122,
+        31626908
+      ],
+      "one_shot": [
+        35562807,
+        36646679,
+        41066011,
+        36178769,
+        36237597,
+        36026871
+      ]
+    },
+    "4201": {
+      "direct": [
+        31905646,
+        36183135,
+        31110665,
+        31373830,
+        32389449,
+        31102284
+      ],
+      "one_shot": [
+        35620813,
+        39272828,
+        55332726,
+        36821370,
+        36292889,
+        35685651
+      ]
+    },
+    "4303": {
+      "direct": [
+        31861049,
+        36031889,
+        30825499,
+        31606338,
+        31604615,
+        31181672
+      ],
+      "one_shot": [
+        35914964,
+        35760653,
+        35941934,
+        35126695,
+        35357600,
+        35284260
+      ]
+    }
+  },
+  "completed": 4608,
+  "decision": "reject_one_shot_for_this_graph_workload",
+  "limits": [
+    "synthetic planted colorable graphs",
+    "same SAT solver backend",
+    "recalibration within target family, not transfer of source-trained knowledge",
+    "graph-specific verification outside timed arm",
+    "no independent replay"
+  ],
+  "gate_repeat": {
+    "direct_ns": 559018596,
+    "threshold_ns": 546553642.5,
+    "one_shot_ns": 654062627,
+    "learned_ns": 1803095846,
+    "training_ns": 1241899343,
+    "all_buckets_disabled": true
+  }
+}

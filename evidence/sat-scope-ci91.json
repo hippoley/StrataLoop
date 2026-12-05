@@ -1,0 +1,97 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "de84e33a92104ebf12150c10ebd83626160c196e",
+    "run_id": 46842185825,
+    "job_id": 143325319765,
+    "artifact_id": 15585945326,
+    "artifact_zip_sha256": "9f774c2374ba5ac03966dac30e310822124e825046e6cb2038adad6ab0f64c65",
+    "scope": "CI log summary, archive not downloaded"
+  },
+  "median_ns": {
+    "401": {
+      "native": 5167565,
+      "always_cache": 6485145,
+      "same_assumptions": 5312901.5,
+      "online": 5445850,
+      "compatible_assumptions": 4775058.5
+    },
+    "503": {
+      "native": 5359476,
+      "always_cache": 6622730.5,
+      "same_assumptions": 5399846,
+      "online": 5649258.5,
+      "compatible_assumptions": 4894412.5
+    },
+    "607": {
+      "native": 5273693,
+      "always_cache": 6576897.5,
+      "same_assumptions": 5280483.5,
+      "online": 5335049.5,
+      "compatible_assumptions": 4807552
+    }
+  },
+  "attempts_hits_per_seed": {
+    "401": {
+      "always": [
+        184,
+        53
+      ],
+      "equal": [
+        0,
+        0
+      ],
+      "online": [
+        20,
+        7
+      ],
+      "compatible": [
+        53,
+        53
+      ]
+    },
+    "503": {
+      "always": [
+        184,
+        50
+      ],
+      "equal": [
+        0,
+        0
+      ],
+      "online": [
+        19,
+        4
+      ],
+      "compatible": [
+        50,
+        50
+      ]
+    },
+    "607": {
+      "always": [
+        184,
+        49
+      ],
+      "equal": [
+        0,
+        0
+      ],
+      "online": [
+        19,
+        7
+      ],
+      "compatible": [
+        49,
+        49
+      ]
+    }
+  },
+  "decision": "retain_scope_compatibility_as_calibration_baseline_stop_hit_rate_tuning",
+  "limits": [
+    "synthetic disjoint assumptions",
+    "one runner",
+    "no independent replay",
+    "no generalization or RSI claim"
+  ]
+}

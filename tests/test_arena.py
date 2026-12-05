@@ -133,6 +133,7 @@ class ArenaTests(unittest.TestCase):
                 context_tokens=40,
                 latency_ms=3,
                 adaptation_cost_usd=0.2,
+                adaptation_metric_calls=5,  # synthetic measured fixture
             ),
             "validation",
             artifact="skill artifact",
@@ -167,6 +168,7 @@ class ArenaTests(unittest.TestCase):
                 context_tokens=30,
                 latency_ms=2,
                 adaptation_cost_usd=0.1,
+                adaptation_metric_calls=5,  # synthetic measured fixture
             ),
             "validation",
         )
@@ -233,6 +235,7 @@ class ArenaTests(unittest.TestCase):
                 0.20,
                 latency_ms=2,
                 adaptation_cost_usd=0.1,
+                adaptation_metric_calls=5,  # synthetic measured fixture
             ),
             "validation",
         )
@@ -247,6 +250,15 @@ class ArenaTests(unittest.TestCase):
             "skill-good",
         )
 
+    def test_missing_metric_calls_keeps_incumbent(self):
+        unknown = ArenaContender(
+            "unknown", "local.skill",
+            ImprovementProposal(ImprovementKind.SKILL, "missing cost", "state", 0.9),
+            "validation",
+        )
+        self.assertEqual(FamilyArena().decide((unknown,), self.budget).kind,
+                         ArenaDecisionKind.KEEP_INCUMBENT)
+
     def test_finalize_requires_receipt_for_frozen_winner(self):
         winner = ArenaContender(
             "skill",
@@ -256,6 +268,7 @@ class ArenaTests(unittest.TestCase):
                 "skill",
                 "state",
                 0.2,
+                adaptation_metric_calls=5,  # synthetic measured fixture
             ),
             "validation",
         )

@@ -1,0 +1,47 @@
+{
+  "schema": "strataloop.rsi06-inherited-audit.v0.1",
+  "revision": "d94e89eb394e74dec4f9e69e65f8d0622d059319",
+  "run_id": 47053446677,
+  "artifact_id": 15694635054,
+  "zip_sha256": "ff66501aed350ed1609de2e0f2171cb4475a49afb1ce24fc3c06d7aaff3c127f",
+  "audit": {
+    "zip_digest_matched": true,
+    "search_certificates": 2304,
+    "deployment_certificates": 4608,
+    "all_deployment_complete": true,
+    "medians_recomputed": true,
+    "generation_state_continuity_checked": true
+  },
+  "groups": {
+    "8211": {
+      "direct_ns": 61952218.5,
+      "frozen_pair_ns": 84773522,
+      "inherited_ns": 82633799,
+      "exhaustive_ns": 119349249,
+      "paired_wins": 3
+    },
+    "8221": {
+      "direct_ns": 70633047.5,
+      "frozen_pair_ns": 97867274.5,
+      "inherited_ns": 95853584,
+      "exhaustive_ns": 130615253,
+      "paired_wins": 4
+    },
+    "8231": {
+      "direct_ns": 60318588,
+      "frozen_pair_ns": 81403519.5,
+      "inherited_ns": 80802069.5,
+      "exhaustive_ns": 107489688,
+      "paired_wins": 3
+    }
+  },
+  "decision": "REJECT_PROMOTION",
+  "limits": [
+    "same-owner offline audit",
+    "reported timing not independently remeasured",
+    "synthetic planted SAT",
+    "no statistical significance established",
+    "no cross-process persistence",
+    "no RSI proof"
+  ]
+}

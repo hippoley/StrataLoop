@@ -1,0 +1,36 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "cc15606632754446a96ff9fb49391bcc3718998f",
+    "run_id": 46862181323,
+    "job_id": 143394056189,
+    "artifact_id": 15595136212,
+    "artifact_zip_sha256": "5b7e11680d6fafefa56004aecb44f9ffdd0889c4a869e86f69eb1a15fdf23624",
+    "scope": "observed job log; archive not independently downloaded"
+  },
+  "median_total_ns": {
+    "direct": 562600894.5,
+    "one_shot": 654399547.5,
+    "threshold": 546944728,
+    "learned": 1816088985.5
+  },
+  "learned_training_ns": 1247102580,
+  "learned_deployment_ns": 568986405.5,
+  "decisions": {
+    "120:128": false,
+    "120:32": false,
+    "120:8": false,
+    "60:128": false,
+    "60:32": false,
+    "60:8": false
+  },
+  "completed": 10752,
+  "decision": "reject_current_learned_gate_retain_threshold_as_comparator_only",
+  "limits": [
+    "synthetic planted SAT",
+    "one training realization",
+    "four deployment repetitions",
+    "threshold selected after earlier calibration",
+    "no independent replay"
+  ]
+}

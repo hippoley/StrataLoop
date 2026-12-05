@@ -1,0 +1,41 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "ee94ed00b175016326db122a58099d8b99b41f81",
+    "run_id": 46861487982,
+    "job_id": 143391649858,
+    "artifact_id": 15594835710,
+    "scope": "CI log observations; archive not independently downloaded"
+  },
+  "median_total_ns": {
+    "1409": {
+      "direct": 199761650.5,
+      "fixed_policy": 454411502,
+      "one_shot": 186437594.5
+    },
+    "1511": {
+      "direct": 223707097,
+      "fixed_policy": 473458797.5,
+      "one_shot": 187816342
+    },
+    "1601": {
+      "direct": 202704436.5,
+      "fixed_policy": 397799071,
+      "one_shot": 183165919.5
+    }
+  },
+  "completed_deployment": 6912,
+  "first_positive_sampled_prefix_tasks": {
+    "1409": 64,
+    "1511": 64,
+    "1601": 128
+  },
+  "decision": "retain_one_shot_as_calibration_baseline_not_production_promotion",
+  "limits": [
+    "planted SAT",
+    "three seeds",
+    "six repeats",
+    "no independent replay",
+    "direct baseline only Glucose3"
+  ]
+}
