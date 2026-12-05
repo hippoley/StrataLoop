@@ -89,3 +89,50 @@ class SatKnowledgeTests(unittest.TestCase):
                 "print(json.dumps(s.solve(raw,hashlib.sha256(raw).hexdigest())))")
         out=subprocess.check_output([sys.executable,"-c",script,str(self.path),self.b.hex()],timeout=15)
         self.assertEqual(json.loads(out)["route"],"structural")
+
+
+    def test_fingerprint_filters_same_dimension_noise(self):
+        from strataloop.sat_encoding_match import structural_fingerprint
+        from strataloop.external_dimacs import parse
+        from strataloop.scoped_sat import digest
+        import json
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        # Distinct valid SAT formulas of identical n and m; all have
+        # positive-only clauses, unlike the source's negative literals.
+        import itertools
+        distractors=list(itertools.product((1,2,3),repeat=3))
+        with s.store.transaction() as db:
+            for triple in distractors:
+                clauses=[[v] for v in triple]
+                key=digest({"n":3,"clauses":clauses})
+                payload=json.dumps({"n":3,"clauses":clauses,"witness":[1,1,1]})
+                db.execute("INSERT INTO sat_archive(identity,n,m,payload,fingerprint) VALUES(?,?,?,?,?)",
+                           (key,3,3,payload,structural_fingerprint(3,clauses)))
+        r=run(SatKnowledge(self.path,self.forbidden),self.b)
+        self.assertEqual(r["route"],"structural")
+        self.assertEqual(r["candidates_checked"],1)
+
+    def test_fingerprint_invariant_and_not_proof(self):
+        from strataloop.sat_encoding_match import structural_fingerprint
+        from strataloop.external_dimacs import parse
+        a=parse(self.a,hashlib.sha256(self.a).hexdigest())
+        b=parse(self.b,hashlib.sha256(self.b).hexdigest())
+        self.assertEqual(structural_fingerprint(3,a["clauses"]),structural_fingerprint(3,b["clauses"]))
+        self.assertNotEqual(structural_fingerprint(3,a["clauses"]),structural_fingerprint(3,[[1],[2],[3]]))
+
+    def test_old_archive_invalidated_but_tombstones_preserved(self):
+        import sqlite3
+        from strataloop.scoped_sat import digest
+        key=digest({"n":3,"clauses":[[1,-2],[2,3],[-3]]})
+        with sqlite3.connect(self.path) as db:
+            db.execute("CREATE TABLE sat_archive(identity TEXT PRIMARY KEY,n INTEGER,m INTEGER,payload TEXT)")
+            db.execute("CREATE TABLE sat_archive_revoked(identity TEXT PRIMARY KEY)")
+            db.execute("INSERT INTO sat_archive VALUES(?,?,?,?)",(key,3,3,"{}"))
+            db.execute("INSERT INTO sat_archive_revoked VALUES(?)",(key,))
+        s=SatKnowledge(self.path,self.native)
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sat_archive").fetchone()[0],0)
+        r=run(s,self.a)
+        self.assertEqual(r["route"],"native")
+        self.assertFalse(r["saved"])

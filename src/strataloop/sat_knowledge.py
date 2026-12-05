@@ -9,7 +9,7 @@ from time import perf_counter_ns
 from .atomic_knowledge import KnowledgeStore
 from .external_dimacs import parse,solve,verify,MAX_BYTES
 from .scoped_sat import digest,validate_formula,transfer_encoding_witness
-from .sat_encoding_match import discover_mapping
+from .sat_encoding_match import discover_mapping,structural_fingerprint
 
 MAX_ENTRIES=256
 MAX_PAYLOAD=1024*1024
@@ -40,14 +40,15 @@ class SatKnowledge:
         task=parse(raw,expected_sha256)
         n,clauses=task["n"],task["clauses"]
         identity=digest({"n":n,"clauses":clauses})
+        fingerprint=structural_fingerprint(n,clauses)
         witness=None
         route="native"
         attempts=0
         invalid=0
         lookup_start=perf_counter_ns()
         with self.store.transaction() as db:
-            rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
-                            (n,len(clauses),MAX_PAYLOAD,identity,identity,MAX_CANDIDATES)).fetchall()
+            rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND fingerprint=? AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
+                            (n,len(clauses),fingerprint,MAX_PAYLOAD,identity,identity,MAX_CANDIDATES)).fetchall()
         for key,payload in rows:
             attempts+=1
             try:
@@ -106,13 +107,13 @@ class SatKnowledge:
             payload=json.dumps({"n":n,"clauses":clauses,"witness":witness},separators=(",",":"),allow_nan=False)
             if len(payload.encode("utf-8"))<=MAX_PAYLOAD:
                 with self.store.transaction() as db:
-                    cur=db.execute("INSERT OR REPLACE INTO sat_archive SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,identity))
+                    cur=db.execute("INSERT OR REPLACE INTO sat_archive(identity,n,m,payload,fingerprint) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,fingerprint,identity))
                     saved=cur.rowcount==1
                     if saved:
                         db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
-                "candidates_checked":attempts,"invalid_entries":invalid,"saved":saved,
+                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"invalid_entries":invalid,"saved":saved,
                 "lookup_ns":lookup_ns,"solver_ns":solver_ns,"save_ns":perf_counter_ns()-save_start,
                 "elapsed_ns":perf_counter_ns()-start,"solver_stats":stats,
                 "execution_authorized":False,"rsi_verified":False}

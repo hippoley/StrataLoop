@@ -29,14 +29,13 @@ python -m strataloop.sat_knowledge input.cnf --sha256 "$EXPECTED_SHA256" --db kn
 
 Run again against the same database with the original or a re-encoded
 formula. The local cache checks exact identity first, then at most eight
-same-dimension candidates, then falls back to the native solver. Every
+same-dimension, same-fingerprint candidates, then falls back to the native solver. Every
 returned SAT witness is independently checked. Native results may be cached;
 structural aliases are not persisted. `SatKnowledge.revoke_formula(identity)`
 creates a local exact-formula tombstone, blocks re-caching, and rechecks
 revocation before reuse. This is distinct from scoped receipt revocation;
 pre-existing aliases from older versions have no lineage metadata and are
-not covered by a source tombstone. Use a fresh database for lineage-sensitive
-experiments. This is a bounded local
+not covered by a source tombstone. The fingerprint-schema migration deliberately clears older archive rows while retaining local revocation tombstones. Rebuild the cache from native solves. This is a bounded local
 prototype; no distributed authority, learned policy, or lifecycle savings
 claim is made.
 

@@ -36,6 +36,13 @@ class KnowledgeStore:
             db.execute("CREATE TABLE IF NOT EXISTS sat_archive (identity TEXT PRIMARY KEY, n INTEGER NOT NULL, m INTEGER NOT NULL, payload TEXT NOT NULL)")
             db.execute("CREATE INDEX IF NOT EXISTS sat_archive_scope ON sat_archive(n,m,identity)")
             db.execute("CREATE TABLE IF NOT EXISTS sat_archive_revoked (identity TEXT PRIMARY KEY)")
+            # Old databases may contain untracked structural aliases.
+            # Invalidate old cache rows rather than guessing provenance.
+            columns={r[1] for r in db.execute("PRAGMA table_info(sat_archive)")}
+            if "fingerprint" not in columns:
+                db.execute("ALTER TABLE sat_archive ADD COLUMN fingerprint TEXT")
+                db.execute("DELETE FROM sat_archive")
+            db.execute("CREATE INDEX IF NOT EXISTS sat_archive_fingerprint ON sat_archive(n,m,fingerprint,identity)")
 
     def set_context(self, *, n, base, assumptions):
         validate_formula(n, base)

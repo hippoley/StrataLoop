@@ -5,12 +5,31 @@ encoding verifier is the final gate. Ambiguity is a miss, not inequivalence.
 Only unsigned variable permutations are considered.
 """
 from collections import Counter
-from .scoped_sat import validate_formula, encoding_equivalence
+from .scoped_sat import validate_formula, encoding_equivalence, digest
 
 MAX_VARIABLES=10000
 MAX_CLAUSES=100000
 MAX_LITERALS=200000
 MAX_WIDTH=128
+
+def structural_fingerprint(n,clauses):
+    """Necessary invariant under unsigned variable and clause permutations.
+    A match is only a retrieval hint, never an equivalence certificate.
+    """
+    validate_formula(n,clauses)
+    positive=Counter()
+    negative=Counter()
+    shapes=Counter()
+    for clause in clauses:
+        p=sum(lit>0 for lit in clause)
+        shapes[(p,len(clause)-p)]+=1
+        for lit in clause:
+            (positive if lit>0 else negative)[abs(lit)]+=1
+    degrees=Counter((positive[i],negative[i]) for i in range(1,n+1))
+    return digest({"version":1,"n":n,
+                   "shapes":sorted((p,q,k) for (p,q),k in shapes.items()),
+                   "degrees":sorted((p,q,k) for (p,q),k in degrees.items())})
+
 
 def _colors(signatures):
     ids={sig:i for i,sig in enumerate(sorted(set(signatures)))}
