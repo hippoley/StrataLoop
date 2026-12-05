@@ -33,3 +33,12 @@ class SatEncodingEconomicsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             measure(self.task,self.target,self.witness,self.mapping,"native",
                     solver=lambda _:{"status":"SAT_VERIFIED","witness":[0,0,0]})
+
+    def test_different_dimensions_do_not_attempt_mapping(self):
+        target={"n":2,"clauses":[[1]],"sha256":"other"}
+        def forbidden(*_):
+            self.fail("matcher called across dimensions")
+        r=measure(self.task,target,self.witness,None,"discovered",
+                  solver=lambda _:{"status":"SAT_VERIFIED","witness":[1,0]},matcher=forbidden)
+        self.assertTrue(r["fallback"])
+        self.assertEqual(r["reuse"],"MISS")

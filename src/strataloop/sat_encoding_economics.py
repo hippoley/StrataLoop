@@ -13,6 +13,7 @@ from .scoped_sat import digest,transfer_encoding_witness
 from .sat_encoding_match import discover_mapping
 
 MODES=("native","exact","known","discovered")
+STRONG_MODES=("native","native_m22","native_g4","exact","known","discovered")
 
 def reencode(task,seed):
     rng=Random(seed)
@@ -40,9 +41,11 @@ def measure(task,target,source_witness,mapping,mode,solver=solve,matcher=discove
         reuse="HIT" if witness is not None else "MISS"
     elif mode in ("known","discovered"):
         chosen=mapping
-        if mode=="discovered":
+        if mode=="discovered" and task["n"]==target["n"]:
             discovery=matcher(task["n"],task["clauses"],target["clauses"])
             chosen=discovery["mapping"] if discovery["status"]=="EQUIVALENT_ENCODING" else None
+        if task["n"]!=target["n"]:
+            chosen=None
         if chosen is not None:
             witness=transfer_encoding_witness(task["n"],task["clauses"],target["clauses"],
                                               chosen,source_witness)["witness"]
@@ -60,7 +63,7 @@ def measure(task,target,source_witness,mapping,mode,solver=solve,matcher=discove
     return {"status":status,"witness":witness,"reuse":reuse,"fallback":fallback,
             "discovery":discovery,"elapsed_ns":perf_counter_ns()-start}
 
-def experiment(raw,expected_sha256,repeats=4):
+def experiment(raw,expected_sha256,repeats=6,miss_raw=None,miss_sha256=None):
     if type(repeats) is not int or not 1<=repeats<=8:
         raise ValueError("repeats")
     task=parse(raw,expected_sha256)
@@ -70,22 +73,39 @@ def experiment(raw,expected_sha256,repeats=4):
     if source["status"]!="SAT_VERIFIED" or not verify(task,source["witness"]):
         return {"schema":"strataloop.sat-encoding-economics.v1","source":source,
                 "status":"SOURCE_UNRESOLVED","comparable":False,"rsi_verified":False}
+    miss=parse(miss_raw,miss_sha256) if miss_raw is not None else None
+    modes=STRONG_MODES
     rows=[]
     for i in range(repeats):
         target,mapping=reencode(task,72101+i)
-        order=MODES[i%4:]+MODES[:i%4]
-        arms={m:measure(task,target,source["witness"],mapping,m) for m in order}
-        rows.append({"seed":72101+i,"target":target,"order":list(order),"arms":arms})
+        regime="reencoded"
+        if miss is not None and i%3==2:
+            target,mapping=reencode(miss,72101+i)
+            regime="independent_source"
+        order=modes[i%len(modes):]+modes[:i%len(modes)]
+        arms={}
+        for m in order:
+            if m in ("native_m22","native_g4"):
+                name={"native_m22":"m22","native_g4":"g4"}[m]
+                arms[m]=measure(task,target,source["witness"],None,"native",
+                                solver=lambda f:solve(f,solver_name=name))
+            else:
+                arms[m]=measure(task,target,source["witness"],mapping if regime=="reencoded" else None,m)
+        rows.append({"seed":72101+i,"regime":regime,"target":target,"order":list(order),"arms":arms})
     comparable=all(v["status"]=="SAT_VERIFIED" for row in rows for v in row["arms"].values())
-    warm={m:median(r["arms"][m]["elapsed_ns"] for r in rows) for m in MODES}
-    total={m:sum(r["arms"][m]["elapsed_ns"] for r in rows)+(0 if m=="native" else source_ns) for m in MODES}
-    return {"schema":"strataloop.sat-encoding-economics.v1","status":"MEASURED",
+    warm={m:median(r["arms"][m]["elapsed_ns"] for r in rows) for m in modes}
+    total={m:sum(r["arms"][m]["elapsed_ns"] for r in rows)+(0 if m.startswith("native") else source_ns) for m in modes}
+    return {"schema":"strataloop.sat-encoding-economics.v2","status":"MEASURED",
             "source":source,"source_acquisition_ns":source_ns,"rows":rows,
             "warm_median_ns":warm,"cold_batch_ns":total,"comparable":comparable,
             "discovered_hits":sum(r["arms"]["discovered"]["reuse"]=="HIT" for r in rows),
             "cold_saving_vs_native_ns":total["native"]-total["discovered"] if comparable else None,
             "cold_saving_vs_exact_ns":total["exact"]-total["discovered"] if comparable else None,
-            "scope":"derived unsigned permutations of one pinned source; not independent problem families",
+            "cold_saving_vs_best_fixed_native_ns":min(total[m] for m in modes if m.startswith("native"))-total["discovered"] if comparable else None,
+            "best_fixed_native":min((m for m in modes if m.startswith("native")),key=lambda m:total[m]) if comparable else None,
+            "independent_source_sha256":miss_sha256 if miss is not None else None,
+            "miss_targets":sum(r["regime"]=="independent_source" for r in rows),
+            "scope":"derived permutations of pinned source and optional independent CNF; no family generalization",
             "known_mapping_cost_excluded":True,"execution_authorized":False,"rsi_verified":False}
 
 if __name__=="__main__":
@@ -95,6 +115,12 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("cnf",type=Path)
     p.add_argument("--sha256",required=True)
+    p.add_argument("--miss-cnf",type=Path)
+    p.add_argument("--miss-sha256")
     a=p.parse_args()
+    miss_raw=None
+    if a.miss_cnf:
+        with a.miss_cnf.open("rb") as f:
+            miss_raw=f.read(MAX_BYTES+1)
     with a.cnf.open("rb") as f:
-        print(json.dumps(experiment(f.read(MAX_BYTES+1),a.sha256),sort_keys=True,allow_nan=False))
+        print(json.dumps(experiment(f.read(MAX_BYTES+1),a.sha256,miss_raw=miss_raw,miss_sha256=a.miss_sha256),sort_keys=True,allow_nan=False))

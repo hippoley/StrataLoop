@@ -68,12 +68,14 @@ def verify(task,model):
     return all(any(bool(model[abs(l)-1])==(l>0) for l in c) for c in task["clauses"])
 
 
-def solve(task,conflicts=20000):
+def solve(task,conflicts=20000,solver_name="g3"):
+    if solver_name not in ("g3","m22","g4"):
+        raise ValueError("solver name")
     if type(conflicts) is not int or not 1<=conflicts<=1000000:
         raise ValueError("conflict budget")
     from pysat.solvers import Solver
     start=perf_counter_ns()
-    with Solver(name="g3",bootstrap_with=task["clauses"]) as solver:
+    with Solver(name=solver_name,bootstrap_with=task["clauses"]) as solver:
         solver.conf_budget(conflicts)
         status=solver.solve_limited()
         model=None
