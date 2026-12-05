@@ -20,6 +20,20 @@ These are related research tracks, not yet a unified production runtime.
 | Computational knowledge | SAT/graph witnesses, exact verification, bounded structural mapping and solver fallback | Persistent retrieval, mixed-family generalization |
 | Improvement economics | Paired baselines, acquisition costs, completion and regression diagnostics | Independent reproduction and lifecycle net gains |
 
+### Persistent SAT knowledge prototype
+
+```bash
+pip install -e '.[sat]'
+python -m strataloop.sat_knowledge input.cnf --sha256 "$EXPECTED_SHA256" --db knowledge.db
+```
+
+Run again against the same database with the original or a re-encoded
+formula. The local cache checks exact identity first, then at most eight
+same-dimension candidates, then falls back to the native solver. Every
+returned SAT witness is independently checked. This is a bounded local
+prototype; no distributed authority, learned policy, or lifecycle savings
+claim is made.
+
 ### Reproduce the current SAT research
 
 Install the optional SAT backend and supply a trusted DIMACS file and its SHA-256:
