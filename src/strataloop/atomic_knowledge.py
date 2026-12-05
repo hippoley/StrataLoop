@@ -43,6 +43,9 @@ class KnowledgeStore:
                 db.execute("ALTER TABLE sat_archive ADD COLUMN fingerprint TEXT")
                 db.execute("DELETE FROM sat_archive")
             db.execute("CREATE INDEX IF NOT EXISTS sat_archive_fingerprint ON sat_archive(n,m,fingerprint,identity)")
+            if "components" not in columns:
+                db.execute("ALTER TABLE sat_archive ADD COLUMN components TEXT")
+            db.execute("CREATE INDEX IF NOT EXISTS sat_archive_components ON sat_archive(n,m,fingerprint,components,identity)")
 
     def set_context(self, *, n, base, assumptions):
         validate_formula(n, base)

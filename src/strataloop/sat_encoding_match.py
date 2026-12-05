@@ -31,6 +31,30 @@ def structural_fingerprint(n,clauses):
                    "degrees":sorted((p,q,k) for (p,q),k in degrees.items())})
 
 
+def component_sizes(n,clauses):
+    validate_formula(n,clauses)
+    parent=list(range(n))
+    size=[1]*n
+    def root(i):
+        while parent[i]!=i:
+            parent[i]=parent[parent[i]]
+            i=parent[i]
+        return i
+    for clause in clauses:
+        if not clause:
+            continue
+        a=root(abs(clause[0])-1)
+        for lit in clause[1:]:
+            b=root(abs(lit)-1)
+            if a==b:
+                continue
+            if size[a]<size[b]:
+                a,b=b,a
+            parent[b]=a
+            size[a]+=size[b]
+    return tuple(sorted(Counter(root(i) for i in range(n)).values()))
+
+
 def _colors(signatures):
     ids={sig:i for i,sig in enumerate(sorted(set(signatures)))}
     return [ids[sig] for sig in signatures]

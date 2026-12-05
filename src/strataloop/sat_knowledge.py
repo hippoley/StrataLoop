@@ -9,14 +9,17 @@ from time import perf_counter_ns
 from .atomic_knowledge import KnowledgeStore
 from .external_dimacs import parse,solve,verify,MAX_BYTES
 from .scoped_sat import digest,validate_formula,transfer_encoding_witness
-from .sat_encoding_match import discover_mapping,structural_fingerprint
+from .sat_encoding_match import discover_mapping,structural_fingerprint,component_sizes
 
 MAX_ENTRIES=256
 MAX_PAYLOAD=1024*1024
 MAX_CANDIDATES=8
 
 class SatKnowledge:
-    def __init__(self,path,solver=solve):
+    def __init__(self,path,solver=solve,refine=False):
+        if type(refine) is not bool:
+            raise ValueError("refine")
+        self.refine=refine
         self.store=KnowledgeStore(path)
         self.store.initialize_sat_archive()
         self.solver=solver
@@ -46,9 +49,17 @@ class SatKnowledge:
         attempts=0
         invalid=0
         lookup_start=perf_counter_ns()
+        refined=False
         with self.store.transaction() as db:
             rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND fingerprint=? AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
                             (n,len(clauses),fingerprint,MAX_PAYLOAD,identity,identity,MAX_CANDIDATES+1)).fetchall()
+        if self.refine and len(rows)>MAX_CANDIDATES and rows[0][0]!=identity:
+            signature=json.dumps(component_sizes(n,clauses),separators=(",",":"))
+            # NULL represents older/unindexed rows. Do not silently exclude them.
+            with self.store.transaction() as db:
+                rows=db.execute("SELECT identity,payload FROM sat_archive WHERE n=? AND m=? AND fingerprint=? AND (components=? OR components IS NULL OR identity=?) AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) AND NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?) ORDER BY (identity=?) DESC,identity LIMIT ?",
+                                (n,len(clauses),fingerprint,signature,identity,MAX_PAYLOAD,identity,identity,MAX_CANDIDATES+1)).fetchall()
+            refined=True
         truncated=len(rows)>MAX_CANDIDATES
         rows=rows[:MAX_CANDIDATES]
         for key,payload in rows:
@@ -108,14 +119,15 @@ class SatKnowledge:
         if status=="SAT_VERIFIED" and route=="native":
             payload=json.dumps({"n":n,"clauses":clauses,"witness":witness},separators=(",",":"),allow_nan=False)
             if len(payload.encode("utf-8"))<=MAX_PAYLOAD:
+                signature=json.dumps(component_sizes(n,clauses),separators=(",",":")) if self.refine else None
                 with self.store.transaction() as db:
-                    cur=db.execute("INSERT OR REPLACE INTO sat_archive(identity,n,m,payload,fingerprint) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,fingerprint,identity))
+                    cur=db.execute("INSERT OR REPLACE INTO sat_archive(identity,n,m,payload,fingerprint,components) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,fingerprint,signature,identity))
                     saved=cur.rowcount==1
                     if saved:
                         db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
-                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"invalid_entries":invalid,"saved":saved,
+                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"refined":refined,"invalid_entries":invalid,"saved":saved,
                 "lookup_ns":lookup_ns,"solver_ns":solver_ns,"save_ns":perf_counter_ns()-save_start,
                 "elapsed_ns":perf_counter_ns()-start,"solver_stats":stats,
                 "execution_authorized":False,"rsi_verified":False}
@@ -128,6 +140,7 @@ if __name__=="__main__":
     p.add_argument("--sha256",required=True)
     p.add_argument("--db",required=True,type=Path)
     p.add_argument("--conflicts",type=int,default=20000)
+    p.add_argument("--refine",action="store_true",help="experimental component-index refinement")
     a=p.parse_args()
     with a.cnf.open("rb") as f:
-        print(json.dumps(SatKnowledge(a.db).solve(f.read(MAX_BYTES+1),a.sha256,a.conflicts),sort_keys=True,allow_nan=False))
+        print(json.dumps(SatKnowledge(a.db,refine=a.refine).solve(f.read(MAX_BYTES+1),a.sha256,a.conflicts),sort_keys=True,allow_nan=False))

@@ -136,3 +136,43 @@ class SatKnowledgeTests(unittest.TestCase):
         r=run(s,self.a)
         self.assertEqual(r["route"],"native")
         self.assertFalse(r["saved"])
+
+
+    def test_experimental_refinement_recovers_sqlite_rank(self):
+        import json
+        from strataloop.sat_recall_frontier import cohort
+        from strataloop.sat_encoding_match import structural_fingerprint,component_sizes
+        from strataloop.scoped_sat import digest
+        archive,targets=cohort(256,89101)
+        source=archive[-1]
+        key=lambda a:digest({"n":a["n"],"clauses":a["clauses"]})
+        # Actual SQL order, not insertion order. Generate sufficient lower
+        # digest distractors by choosing a high-digest equivalent source.
+        from strataloop.sat_encoding_economics import reencode
+        source=max((reencode(source,i)[0] for i in range(64)),key=key)
+        noise=sorted((a for a in archive[:-1] if key(a)<key(source)),key=key)
+        self.assertGreaterEqual(len(noise),8)
+        s=SatKnowledge(self.path,self.forbidden,refine=True)
+        with s.store.transaction() as db:
+            for a in noise+[source]:
+                n,c=a["n"],a["clauses"]
+                db.execute("INSERT INTO sat_archive(identity,n,m,payload,fingerprint,components) VALUES(?,?,?,?,?,?)",
+                           (key(a),n,len(c),json.dumps({"n":n,"clauses":c,"witness":[1]*n}),
+                            structural_fingerprint(n,c),json.dumps(component_sizes(n,c),separators=(",",":"))))
+        data=raw(targets[0]["clauses"],targets[0]["n"])
+        baseline=SatKnowledge(self.path,lambda task,conflicts:{"status":"UNRESOLVED","witness":None})
+        self.assertEqual(run(baseline,data)["status"],"UNRESOLVED")
+        result=run(s,data)
+        self.assertEqual(result["route"],"structural")
+        self.assertTrue(result["refined"])
+        self.assertEqual(result["candidates_checked"],1)
+        s.revoke_formula(key(source))
+        fallback=SatKnowledge(self.path,lambda task,conflicts:{"status":"SAT_VERIFIED","witness":[1]*task["n"]},refine=True)
+        self.assertEqual(run(fallback,data)["route"],"native")
+
+    def test_refined_native_write_stores_component_signature(self):
+        s=SatKnowledge(self.path,self.native,refine=True)
+        first=run(s,self.a)
+        self.assertTrue(first["saved"])
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT components FROM sat_archive").fetchone()[0],"[3]")
