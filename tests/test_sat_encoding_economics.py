@@ -42,3 +42,21 @@ class SatEncodingEconomicsTests(unittest.TestCase):
                   solver=lambda _:{"status":"SAT_VERIFIED","witness":[1,0]},matcher=forbidden)
         self.assertTrue(r["fallback"])
         self.assertEqual(r["reuse"],"MISS")
+
+    def test_incomplete_arm_does_not_erase_valid_whole_batch_pairs(self):
+        from strataloop.sat_encoding_economics import coverage_comparison,STRONG_MODES
+        rows=[{"seed":i,"regime":"reencoded","arms":{m:{"status":"SAT_VERIFIED","elapsed_ns":100 if m.startswith("native") else 20} for m in STRONG_MODES}} for i in range(2)]
+        rows[0]["arms"]["native_g4"]["status"]="UNRESOLVED"
+        r=coverage_comparison(rows,50)
+        self.assertFalse(r["all_arms_complete"])
+        self.assertIsNone(r["whole_batch_pairs"]["native_g4"]["cold_saving_ns"])
+        self.assertEqual(r["whole_batch_pairs"]["native_m22"]["cold_saving_ns"],110)
+        self.assertEqual(len(r["unresolved_rows"]),1)
+        self.assertFalse(r["selection_authorized"])
+
+    def test_incomplete_discovered_disables_all_savings(self):
+        from strataloop.sat_encoding_economics import coverage_comparison,STRONG_MODES
+        rows=[{"seed":1,"regime":"independent_source","arms":{m:{"status":"SAT_VERIFIED","elapsed_ns":100} for m in STRONG_MODES}}]
+        rows[0]["arms"]["discovered"]["status"]="UNRESOLVED"
+        r=coverage_comparison(rows,50)
+        self.assertTrue(all(p["cold_saving_ns"] is None for p in r["whole_batch_pairs"].values()))

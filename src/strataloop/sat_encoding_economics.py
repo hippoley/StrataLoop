@@ -63,6 +63,33 @@ def measure(task,target,source_witness,mapping,mode,solver=solve,matcher=discove
     return {"status":status,"witness":witness,"reuse":reuse,"fallback":fallback,
             "discovery":discovery,"elapsed_ns":perf_counter_ns()-start}
 
+def coverage_comparison(rows,source_ns):
+    """Whole-batch pairwise diagnostics; no post-hoc successful-row filtering."""
+    if not rows or type(source_ns) is not int or source_ns<0:
+        raise ValueError("invalid batch")
+    statuses=("SAT_VERIFIED","UNSAT_UNVERIFIED","UNRESOLVED")
+    coverage={}
+    costs={}
+    for mode in STRONG_MODES:
+        arm=[row["arms"][mode] for row in rows]
+        if any(x["status"] not in statuses or type(x["elapsed_ns"]) is not int or x["elapsed_ns"]<=0 for x in arm):
+            raise ValueError("invalid arm evidence")
+        coverage[mode]={s:sum(x["status"]==s for x in arm) for s in statuses}
+        coverage[mode]["complete"]=coverage[mode]["SAT_VERIFIED"]==len(rows)
+        costs[mode]=sum(x["elapsed_ns"] for x in arm)+(0 if mode.startswith("native") else source_ns)
+    pairs={}
+    for mode in ("native","native_m22","native_g4","exact","known"):
+        complete=coverage[mode]["complete"] and coverage["discovered"]["complete"]
+        pairs[mode]={"comparable":complete,
+                     "cold_saving_ns":costs[mode]-costs["discovered"] if complete else None}
+    return {"coverage":coverage,"whole_batch_pairs":pairs,
+            "unresolved_rows":[{"seed":r["seed"],"regime":r["regime"],
+                               "statuses":{m:r["arms"][m]["status"] for m in STRONG_MODES}}
+                               for r in rows if any(r["arms"][m]["status"]!="SAT_VERIFIED" for m in STRONG_MODES)],
+            "all_arms_complete":all(v["complete"] for v in coverage.values()),
+            "selection_authorized":False}
+
+
 def experiment(raw,expected_sha256,repeats=6,miss_raw=None,miss_sha256=None):
     if type(repeats) is not int or not 1<=repeats<=8:
         raise ValueError("repeats")
@@ -97,6 +124,7 @@ def experiment(raw,expected_sha256,repeats=6,miss_raw=None,miss_sha256=None):
     total={m:sum(r["arms"][m]["elapsed_ns"] for r in rows)+(0 if m.startswith("native") else source_ns) for m in modes}
     return {"schema":"strataloop.sat-encoding-economics.v2","status":"MEASURED",
             "source":source,"source_acquisition_ns":source_ns,"rows":rows,
+            "completion_diagnostics":coverage_comparison(rows,source_ns),
             "warm_median_ns":warm,"cold_batch_ns":total,"comparable":comparable,
             "discovered_hits":sum(r["arms"]["discovered"]["reuse"]=="HIT" for r in rows),
             "cold_saving_vs_native_ns":total["native"]-total["discovered"] if comparable else None,
