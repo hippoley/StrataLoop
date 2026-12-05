@@ -491,6 +491,10 @@ jobs:
         run: |
           python -m strataloop.sat_fingerprint_ablation > sat-fingerprint-ablation.json
           cat sat-fingerprint-ablation.json
+      - name: Measure candidate-cap recall frontier
+        run: |
+          python -m strataloop.sat_recall_frontier > sat-recall-frontier.json
+          cat sat-recall-frontier.json
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
@@ -503,4 +507,5 @@ jobs:
             sat-knowledge-lifetime.json
             sat-knowledge-pressure.json
             sat-fingerprint-ablation.json
+            sat-recall-frontier.json
           if-no-files-found: error
