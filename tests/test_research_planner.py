@@ -102,9 +102,10 @@ class ClauseResearchPlannerTests(unittest.TestCase):
         from strataloop.research_planner import compare_clause_allocation
         p=compare_clause_allocation(self.fixture(),16)
         self.assertEqual(len(p["orders"]),6)
-        self.assertEqual(p["changed_orders"],3)
+        self.assertEqual(p["changed_orders"],2)
+        self.assertEqual(p["changed_vs_deduplication"],0)
         for row in p["orders"]:
-            for arm in ("blind","inherited"):
+            for arm in ("blind","deduplicated","inherited"):
                 r=row[arm]
                 self.assertEqual(r["repeat_units"]+r["novel_units"]+r["remaining_units"],16)
             self.assertEqual(row["inherited"]["repeat_units"],0)
@@ -122,3 +123,17 @@ class ClauseResearchPlannerTests(unittest.TestCase):
         from strataloop.research_planner import allocate_clause_candidates
         with self.assertRaises(ValueError):
             allocate_clause_candidates(16,False,["sat_witness_miss"]*3)
+
+    def test_negative_evidence_does_not_beat_exact_deduplication(self):
+        from strataloop.research_planner import compare_clause_allocation
+        for b in range(39):
+            p=compare_clause_allocation(self.fixture(),b)
+            self.assertEqual(p["changed_vs_deduplication"],0)
+            self.assertEqual(p["incremental_research_value"],"not_demonstrated")
+
+    def test_explicit_order_outcomes(self):
+        from strataloop.research_planner import compare_clause_allocation
+        p=compare_clause_allocation(self.fixture(),16)
+        changed=[r["order"] for r in p["orders"] if r["blind"]!=r["inherited"]]
+        self.assertEqual(len(changed),2)
+        self.assertTrue(all(r[0]=="repeat_first32_replay" for r in changed))

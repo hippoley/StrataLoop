@@ -98,7 +98,7 @@ def compare_clause_allocation(receipt,budget):
     rows=[]
     for order in permutations(names):
         row={"order":list(order)}
-        for arm,treatment in (("blind",False),("inherited",defer)):
+        for arm,treatment in (("blind",False),("deduplicated",True),("inherited",defer)):
             items,remaining=allocate_clause_candidates(budget,treatment,order)
             chosen=[i for i in items if i["state"]=="proposed"]
             row[arm]={"selected":[i["id"] for i in chosen],
@@ -109,6 +109,9 @@ def compare_clause_allocation(receipt,budget):
     return {"schema":"strataloop.clause-plan-comparison.v1","budget_units":budget,
             "evidence_sha256":validated["evidence_sha256"],"orders":rows,
             "changed_orders":sum(r["blind"]!=r["inherited"] for r in rows),
+            "changed_vs_deduplication":sum(r["deduplicated"]!=r["inherited"] for r in rows),
+            "deduplication_scope":"exact historical experiment identity only",
+            "incremental_research_value":"not_demonstrated",
             "research_savings_measured":False,"execution_authorized":False,"rsi_verified":False}
 
 
