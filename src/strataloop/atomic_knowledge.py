@@ -46,6 +46,7 @@ class KnowledgeStore:
             if "components" not in columns:
                 db.execute("ALTER TABLE sat_archive ADD COLUMN components TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS sat_archive_components ON sat_archive(n,m,fingerprint,components,identity)")
+            db.execute("CREATE TABLE IF NOT EXISTS sat_archive_quarantine (identity TEXT PRIMARY KEY, payload_sha256 TEXT NOT NULL, reason TEXT NOT NULL)")
 
     def set_context(self, *, n, base, assumptions):
         validate_formula(n, base)

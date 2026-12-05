@@ -210,3 +210,48 @@ class SatKnowledgeTests(unittest.TestCase):
         with patch("strataloop.sat_knowledge.component_sizes",side_effect=race):
             r=s.backfill_components()
         self.assertEqual((r["updated"],r["stale"]),(0,1))
+
+
+    def test_quarantine_does_not_starve_backfill(self):
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        run(SatKnowledge(self.path,lambda task,conflicts:{"status":"SAT_VERIFIED","witness":[1,0]}),raw([[1]],2))
+        with s.store.transaction() as db:
+            bad=db.execute("SELECT identity FROM sat_archive ORDER BY identity LIMIT 1").fetchone()[0]
+            db.execute("UPDATE sat_archive SET payload='{}' WHERE identity=?",(bad,))
+        s.solver=self.forbidden
+        r=s.backfill_components(1)
+        self.assertEqual((r["invalid"],r["quarantined"]),(1,1))
+        self.assertEqual(s.backfill_components(1)["updated"],1)
+        self.assertEqual(s.backfill_components(1)["examined"],0)
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT identity,payload_sha256 FROM sat_archive_quarantine").fetchone(),(bad,hashlib.sha256(b"{}").hexdigest()))
+
+    def test_native_repair_clears_quarantine(self):
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        with s.store.transaction() as db:
+            db.execute("UPDATE sat_archive SET payload='{}'")
+        self.assertEqual(s.backfill_components()["quarantined"],1)
+        self.assertEqual(run(s,self.a)["route"],"native")
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sat_archive_quarantine").fetchone()[0],0)
+
+    def test_quarantine_cannot_delete_concurrent_repair(self):
+        from unittest.mock import patch
+        from strataloop.external_dimacs import verify
+        s=SatKnowledge(self.path,self.native)
+        run(s,self.a)
+        with s.store.transaction() as db:
+            good=db.execute("SELECT payload FROM sat_archive").fetchone()[0]
+            db.execute("UPDATE sat_archive SET payload='{}'")
+        import strataloop.sat_knowledge as module
+        original=module.json.loads
+        def repair(payload):
+            with s.store.transaction() as db:
+                db.execute("UPDATE sat_archive SET payload=?",(good,))
+            return original(payload)
+        with patch("strataloop.sat_knowledge.json.loads",side_effect=repair):
+            r=s.backfill_components()
+        self.assertEqual((r["quarantined"],r["stale"]),(0,1))
+        self.assertEqual(s.backfill_components()["updated"],1)

@@ -4,6 +4,7 @@ Local SQLite data cache; not an authorization service. Every returned
 witness is checked against the current formula. No UNSAT caching.
 """
 import json
+import hashlib
 import re
 from time import perf_counter_ns
 from .atomic_knowledge import KnowledgeStore
@@ -45,7 +46,7 @@ class SatKnowledge:
         start=perf_counter_ns()
         with self.store.transaction() as db:
             rows=db.execute("SELECT identity,n,m,payload,fingerprint FROM sat_archive WHERE components IS NULL AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) ORDER BY identity LIMIT ?",(MAX_PAYLOAD,limit)).fetchall()
-        updated=invalid=stale=0
+        updated=invalid=stale=quarantined=0
         for identity,n,m,payload,fingerprint in rows:
             try:
                 entry=json.loads(payload)
@@ -58,12 +59,23 @@ class SatKnowledge:
                 signature=json.dumps(component_sizes(n,clauses),separators=(",",":"))
             except (ValueError,TypeError,KeyError,RecursionError,OverflowError):
                 invalid+=1
+                # Compare the entire observed row before removing it. A
+                # concurrent repair or revocation must not be overwritten.
+                with self.store.transaction() as db:
+                    cur=db.execute("DELETE FROM sat_archive WHERE identity=? AND n=? AND m=? AND payload=? AND fingerprint IS ? AND components IS NULL AND identity NOT IN (SELECT identity FROM sat_archive_revoked)",(identity,n,m,payload,fingerprint))
+                    if cur.rowcount:
+                        raw=payload.encode("utf-8") if isinstance(payload,str) else bytes(payload)
+                        db.execute("INSERT OR REPLACE INTO sat_archive_quarantine VALUES(?,?,?)",(identity,hashlib.sha256(raw).hexdigest(),"invalid_archive_entry"))
+                        db.execute("DELETE FROM sat_archive_quarantine WHERE identity IN (SELECT identity FROM sat_archive_quarantine WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive_quarantine)-?))",(identity,MAX_ENTRIES))
+                        quarantined+=1
+                    else:
+                        stale+=1
                 continue
             with self.store.transaction() as db:
                 cur=db.execute("UPDATE sat_archive SET components=? WHERE identity=? AND n=? AND m=? AND payload=? AND fingerprint=? AND components IS NULL AND identity NOT IN (SELECT identity FROM sat_archive_revoked)",(signature,identity,n,m,payload,fingerprint))
                 updated+=cur.rowcount
                 stale+=1-cur.rowcount
-        return {"examined":len(rows),"updated":updated,"invalid":invalid,"stale":stale,
+        return {"examined":len(rows),"updated":updated,"invalid":invalid,"stale":stale,"quarantined":quarantined,
                 "elapsed_ns":perf_counter_ns()-start,"execution_authorized":False}
 
     def solve(self,raw,expected_sha256,conflicts=20000):
@@ -154,6 +166,7 @@ class SatKnowledge:
                     cur=db.execute("INSERT OR REPLACE INTO sat_archive(identity,n,m,payload,fingerprint,components) SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sat_archive_revoked WHERE identity=?)",(identity,n,len(clauses),payload,fingerprint,signature,identity))
                     saved=cur.rowcount==1
                     if saved:
+                        db.execute("DELETE FROM sat_archive_quarantine WHERE identity=?",(identity,))
                         db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,MAX_ENTRIES))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
