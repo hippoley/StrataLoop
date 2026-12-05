@@ -88,3 +88,37 @@ class ClauseResearchPlannerTests(unittest.TestCase):
             e[k]=v
             with self.subTest(field=k),self.assertRaises(ValueError):
                 plan_clause_verified(e,16)
+
+    def test_unknown_repeat_can_compete(self):
+        from strataloop.research_planner import plan_clause_verified
+        e=self.fixture()
+        e["research_hint"]="unknown"
+        p=plan_clause_verified(e,16)
+        self.assertEqual(p["items"][0]["state"],"proposed")
+        self.assertEqual(p["items"][0]["units"],16)
+        self.assertEqual(p["items"][0]["evidence_state"],"unknown")
+
+    def test_shared_candidate_order_comparison(self):
+        from strataloop.research_planner import compare_clause_allocation
+        p=compare_clause_allocation(self.fixture(),16)
+        self.assertEqual(len(p["orders"]),6)
+        self.assertEqual(p["changed_orders"],3)
+        for row in p["orders"]:
+            for arm in ("blind","inherited"):
+                r=row[arm]
+                self.assertEqual(r["repeat_units"]+r["novel_units"]+r["remaining_units"],16)
+            self.assertEqual(row["inherited"]["repeat_units"],0)
+        self.assertFalse(p["research_savings_measured"])
+
+    def test_no_treatment_effect_without_negative_evidence(self):
+        from strataloop.research_planner import compare_clause_allocation
+        e=self.fixture()
+        e["research_hint"]="unknown"
+        for budget in (0,6,16,22,38):
+            p=compare_clause_allocation(e,budget)
+            self.assertEqual(p["changed_orders"],0)
+
+    def test_order_must_be_shared_and_complete(self):
+        from strataloop.research_planner import allocate_clause_candidates
+        with self.assertRaises(ValueError):
+            allocate_clause_candidates(16,False,["sat_witness_miss"]*3)

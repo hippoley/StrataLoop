@@ -61,6 +61,57 @@ SAT_PROBES=(
     ("sat_certificate_cost", "Measure persisted witness retrieval and verification separately", 6),
 )
 
+def allocate_clause_candidates(budget,defer_repeat,order=None):
+    """Shared fixed-order allocation; the only treatment is evidence deferral."""
+    if type(budget) is not int or not 0<=budget<=10000 or type(defer_repeat) is not bool:
+        raise ValueError("budget or treatment")
+    repeat="repeat_first32_replay"
+    candidates={repeat:("Repeat historical four-arm comparison",SAT_REPEAT_UNITS),
+                **{name:(hypothesis,units) for name,hypothesis,units in SAT_PROBES}}
+    order=tuple(candidates) if order is None else tuple(order)
+    if len(order)!=len(candidates) or set(order)!=set(candidates):
+        raise ValueError("order must cover the shared candidate set exactly once")
+    items=[]
+    remaining=budget
+    for name in order:
+        hypothesis,units=candidates[name]
+        deferred=name==repeat and defer_repeat
+        fits=not deferred and units<=remaining
+        item={"id":name,"state":"defer" if deferred else "proposed" if fits else "budget_excluded",
+              "units":units if fits else 0,"hypothesis":hypothesis}
+        if name==repeat:
+            item.update({"reference_units":units,"evidence_state":"rejected_historical" if deferred else "unknown",
+                         "reason":"same historical formula and compatible target only; changed conditions need new evidence"})
+            if not deferred and not fits:
+                item["state"]="unknown"
+        items.append(item)
+        if fits:
+            remaining-=units
+    return items,remaining
+
+def compare_clause_allocation(receipt,budget):
+    """Order sensitivity of advisory plans, not empirical research savings."""
+    from itertools import permutations
+    validated=plan_clause_verified(receipt,budget)
+    defer=validated["historical_repeat_reference_units"]>0
+    names=("repeat_first32_replay",)+tuple(p[0] for p in SAT_PROBES)
+    rows=[]
+    for order in permutations(names):
+        row={"order":list(order)}
+        for arm,treatment in (("blind",False),("inherited",defer)):
+            items,remaining=allocate_clause_candidates(budget,treatment,order)
+            chosen=[i for i in items if i["state"]=="proposed"]
+            row[arm]={"selected":[i["id"] for i in chosen],
+                      "repeat_units":sum(i["units"] for i in chosen if i["id"]==names[0]),
+                      "novel_units":sum(i["units"] for i in chosen if i["id"]!=names[0]),
+                      "remaining_units":remaining}
+        rows.append(row)
+    return {"schema":"strataloop.clause-plan-comparison.v1","budget_units":budget,
+            "evidence_sha256":validated["evidence_sha256"],"orders":rows,
+            "changed_orders":sum(r["blind"]!=r["inherited"] for r in rows),
+            "research_savings_measured":False,"execution_authorized":False,"rsi_verified":False}
+
+
 def plan_clause_verified(receipt,budget):
     """Internal planner for output of the pinned clause archive consumer only.
 
@@ -84,16 +135,7 @@ def plan_clause_verified(receipt,budget):
     if hint not in ("defer_first32_replay","unknown"):
         raise ValueError("unknown research hint")
     defer=hint=="defer_first32_replay"
-    items=[{"id":"repeat_first32_replay","state":"defer" if defer else "unknown",
-            "units":0,"reference_units":SAT_REPEAT_UNITS,
-            "reason":"same historical formula and compatible target only; changed conditions need new evidence"}]
-    remaining=budget
-    for name,hypothesis,units in SAT_PROBES:
-        fits=units<=remaining
-        items.append({"id":name,"state":"proposed" if fits else "budget_excluded",
-                      "units":units if fits else 0,"hypothesis":hypothesis})
-        if fits:
-            remaining-=units
+    items,remaining=allocate_clause_candidates(budget,defer)
     return {"schema":"strataloop.clause-research-plan.v1",
             "evidence_sha256":digest(receipt),"source_revision":REVISION,
             "budget_units":budget,"allocated_units":budget-remaining,"remaining_units":remaining,
