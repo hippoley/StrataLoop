@@ -9,8 +9,21 @@ from time import perf_counter_ns
 from statistics import median
 from .external_dimacs import parse,verify
 from .clause_harvest import candidates,replay
+from .scoped_sat import digest,validate_formula
 
 MODES=("witness","fresh","incremental","portable")
+
+def target_formula(task,restriction):
+    validate_formula(task["n"],task["clauses"])
+    validate_formula(task["n"],[[restriction]])
+    clauses=task["clauses"]+[[restriction]]
+    identity=digest({"n":task["n"],"clauses":clauses})
+    return {"n":task["n"],"clauses":clauses,"sha256":identity,
+            "source_sha256":task["sha256"],"identity_kind":"ordered_formula_sha256"}
+
+def arm_order(index):
+    offset=index%len(MODES)
+    return MODES[offset:]+MODES[:offset]
 
 def replay_witness(task,target,witness):
     """Reuse a source SAT assignment only after checking every target clause."""
@@ -22,18 +35,27 @@ def replay_witness(task,target,witness):
     return {"status":"SAT_VERIFIED","witness":list(witness),
             "stats":{"conflicts":0,"decisions":0,"propagations":0,"restarts":0}}
 
+def witness_or_solve(task,target,witness,solve_target):
+    result=replay_witness(task,target,witness)
+    if result["status"]=="SAT_VERIFIED":
+        return {**result,"reuse_status":"HIT"}
+    fallback=solve_target(target)
+    if fallback["status"]=="SAT_VERIFIED" and not verify(target,fallback.get("witness")):
+        raise ValueError("invalid fallback certificate")
+    return {**fallback,"reuse_status":result["status"]}
+
 def run(task,mode,restriction=1,conflicts=20000):
     if mode not in MODES or type(restriction) is not int or not 1<=abs(restriction)<=task["n"]:
         raise ValueError("mode or restriction")
     if type(conflicts) is not int or not 1<=conflicts<=1000000:
         raise ValueError("conflicts")
     base=task["clauses"]
-    target={**task,"clauses":base+[[restriction]]}
+    target=target_formula(task,restriction)
     if mode=="witness":
         from .external_dimacs import solve
         start=perf_counter_ns()
         source=solve(task,conflicts)
-        result=replay_witness(task,target,source["witness"]) if source["status"]=="SAT_VERIFIED" else {"status":source["status"],"witness":None,"stats":{}}
+        result=witness_or_solve(task,target,source["witness"],lambda formula: solve(formula,conflicts))
         return {"source":source,"target":result,"proposals":0,
                 "transfer":{"accepted":[],"rows":[],"inspections":0},
                 "elapsed_ns":perf_counter_ns()-start}
@@ -68,7 +90,7 @@ def run(task,mode,restriction=1,conflicts=20000):
     return {"source":source,"target":result,"proposals":len(proposals),
             "transfer":transfer,"elapsed_ns":perf_counter_ns()-start}
 
-def experiment(raw,sha256,repeats=3):
+def experiment(raw,sha256,repeats=4):
     if type(repeats) is not int or not 1<=repeats<=9:
         raise ValueError("repeats")
     task=parse(raw,sha256)
@@ -77,19 +99,21 @@ def experiment(raw,sha256,repeats=3):
     from .external_dimacs import solve
     setup=solve(task)
     if setup["status"]!="SAT_VERIFIED":
-        return {"schema":"strataloop.clause-replay-economics.v2","sha256":sha256,
+        return {"schema":"strataloop.clause-replay-economics.v3","sha256":sha256,
                 "status":"SETUP_UNRESOLVED","setup":setup,"rows":{},
                 "median_ns":{},"comparable":False,"net_saving_ns":None,
                 "rsi_verified":False}
     restriction=1 if setup["witness"][0] else -1
     rows={m:[] for m in MODES}
     for i in range(repeats):
-        for m in MODES[i%3:]+MODES[:i%3]:
+        for m in arm_order(i):
             rows[m].append(run(task,m,restriction=restriction))
     comparable=all(r[s]["status"]=="SAT_VERIFIED" for v in rows.values() for r in v for s in ("source","target"))
     costs={m:median(r["elapsed_ns"] for r in v) for m,v in rows.items()}
-    return {"schema":"strataloop.clause-replay-economics.v2","sha256":sha256,
+    return {"schema":"strataloop.clause-replay-economics.v3","sha256":sha256,
             "status":"MEASURED","setup":setup,"restriction":restriction,
+            "target_formula_sha256":target_formula(task,restriction)["sha256"],
+            "order_balanced":repeats%len(MODES)==0,
             "setup_scope":"shared experimental fixture construction; excluded from arm costs","rows":rows,"median_ns":costs,"comparable":comparable,
             "net_saving_ns":min(costs["fresh"],costs["incremental"])-costs["portable"] if comparable else None,
             "portable_vs_witness_ns":costs["witness"]-costs["portable"] if comparable else None,
