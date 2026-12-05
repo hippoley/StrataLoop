@@ -334,6 +334,8 @@ jobs:
           test "$(git hash-object clause-history.cnf)" = "1ec1f11dde79348d436f0a8a88686e62f26251e9"
           python -m strataloop.clause_evidence clause-history.zip clause-history.cnf > clause-history-receipt.json
           python tools/audit_clause_history.py clause-history.zip clause-history.cnf | tee clause-history-discrimination.json
+          python -m strataloop.research_planner clause-history.zip --clause-cnf clause-history.cnf --budget 16 > clause-research-plan.json
+          python -c 'import json; p=json.load(open("clause-research-plan.json")); assert p["items"][0]["state"]=="defer"; assert [r["id"] for r in p["items"] if r["state"]=="proposed"]==["sat_witness_miss"]; assert p["allocated_units"]==16 and p["execution_authorized"] is False and p["research_savings_measured"] is False; print(p)'
           python -c 'import json; r=json.load(open("clause-history-receipt.json")); assert r["verified_certificates"]==33; assert r["verified_clause_acceptances"]==128; assert r["research_hint"]=="defer_first32_replay"; assert r["execution_authorized"] is False; print(r)'
       - uses: actions/upload-artifact@v4
         with:
@@ -341,6 +343,7 @@ jobs:
           path: |
             clause-history-receipt.json
             clause-history-discrimination.json
+            clause-research-plan.json
           if-no-files-found: error
       - name: Retrieve pinned historical artifact
         env:
