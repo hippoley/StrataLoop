@@ -176,3 +176,37 @@ class SatKnowledgeTests(unittest.TestCase):
         self.assertTrue(first["saved"])
         with s.store.transaction() as db:
             self.assertEqual(db.execute("SELECT components FROM sat_archive").fetchone()[0],"[3]")
+
+
+    def test_backfill_validates_and_preserves_revocation(self):
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        s.solver=self.forbidden
+        r=s.backfill_components(1)
+        self.assertEqual((r["examined"],r["updated"],r["invalid"]),(1,1,0))
+        self.assertEqual(s.backfill_components()["examined"],0)
+        s.revoke_formula(first["formula_sha256"])
+        self.assertEqual(s.backfill_components()["updated"],0)
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sat_archive_revoked").fetchone()[0],1)
+
+    def test_backfill_rejects_corrupt_payload(self):
+        s=SatKnowledge(self.path,self.native)
+        run(s,self.a)
+        with s.store.transaction() as db:
+            db.execute("UPDATE sat_archive SET payload='{}'")
+        r=s.backfill_components()
+        self.assertEqual((r["updated"],r["invalid"]),(0,1))
+
+    def test_backfill_revocation_race(self):
+        from unittest.mock import patch
+        from strataloop.sat_encoding_match import component_sizes
+        s=SatKnowledge(self.path,self.native)
+        first=run(s,self.a)
+        def race(*args):
+            out=component_sizes(*args)
+            s.revoke_formula(first["formula_sha256"])
+            return out
+        with patch("strataloop.sat_knowledge.component_sizes",side_effect=race):
+            r=s.backfill_components()
+        self.assertEqual((r["updated"],r["stale"]),(0,1))

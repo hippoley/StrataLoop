@@ -17,3 +17,10 @@ class LifetimeTests(unittest.TestCase):
         row={"arms":{m:{"wall_ns":True,"status":"SAT_VERIFIED"} for m in MODES}}
         with self.assertRaises(ValueError):
             summarize([row])
+
+    def test_refined_comparison_requires_full_coverage(self):
+        row={"arms":{m:{"wall_ns":100,"status":"SAT_VERIFIED"} for m in MODES}}
+        row["arms"]["refined"]["wall_ns"]=80
+        self.assertEqual(summarize([row])["pairs"]["refined_vs_persistent"]["saving_ns"],20)
+        row["arms"]["refined"]["status"]="UNRESOLVED"
+        self.assertIsNone(summarize([row])["pairs"]["refined_vs_persistent"]["saving_ns"])

@@ -13,7 +13,7 @@ from time import perf_counter_ns
 from .external_dimacs import parse,verify,MAX_BYTES
 from .sat_encoding_economics import reencode
 
-MODES=("native","portfolio","persistent")
+MODES=("native","portfolio","persistent","refined")
 WORKER="""import sys,json
 from pathlib import Path
 from strataloop.external_dimacs import parse,solve
@@ -21,8 +21,8 @@ from strataloop.sat_encoding_economics import portfolio
 from strataloop.sat_knowledge import SatKnowledge
 mode,path,sha,db=sys.argv[1:]
 raw=Path(path).read_bytes()
-if mode=="persistent":
-    result=SatKnowledge(db).solve(raw,sha)
+if mode in ("persistent","refined"):
+    result=SatKnowledge(db,refine=mode=="refined").solve(raw,sha)
 else:
     task=parse(raw,sha)
     result=solve(task) if mode=="native" else portfolio(task,full=True)
@@ -60,6 +60,9 @@ def summarize(rows):
         comparable=totals[mode]["verified"]==totals["persistent"]["verified"]==len(rows)
         pairs[mode]={"comparable":comparable,
                      "saving_ns":totals[mode]["wall_ns"]-totals["persistent"]["wall_ns"] if comparable else None}
+    comparable=totals["persistent"]["verified"]==totals["refined"]["verified"]==len(rows)
+    pairs["refined_vs_persistent"]={"comparable":comparable,
+        "saving_ns":totals["persistent"]["wall_ns"]-totals["refined"]["wall_ns"] if comparable else None}
     return {"totals":totals,"pairs":pairs,"rsi_verified":False,"selection_authorized":False}
 
 def experiment(raw,sha,miss_raw,miss_sha,runner=invoke):
@@ -74,6 +77,7 @@ def experiment(raw,sha,miss_raw,miss_sha,runner=invoke):
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp)
         db=root/"knowledge.db"
+        refined_db=root/"refined.db"
         for i,(regime,data) in enumerate(cohort):
             path=root/f"{i}.cnf"
             path.write_bytes(data)
@@ -82,7 +86,7 @@ def experiment(raw,sha,miss_raw,miss_sha,runner=invoke):
             order=MODES[i%len(MODES):]+MODES[:i%len(MODES)]
             arms={}
             for mode in order:
-                result=runner(mode,path,identity,db)
+                result=runner(mode,path,identity,refined_db if mode=="refined" else db)
                 if result["status"]=="SAT_VERIFIED":
                     if not verify(target,result["witness"]):
                         raise ValueError("invalid subprocess certificate")
@@ -94,8 +98,10 @@ def experiment(raw,sha,miss_raw,miss_sha,runner=invoke):
             rows.append({"index":i,"regime":regime,"sha256":identity,"target":target,
                          "order":order,"arms":arms})
         size=db.stat().st_size if db.exists() else 0
-    return {"schema":"strataloop.sat-knowledge-lifetime.v1","rows":rows,
-            "summary":summarize(rows),"database_bytes":size,
+        refined_size=refined_db.stat().st_size if refined_db.exists() else 0
+    return {"schema":"strataloop.sat-knowledge-lifetime.v2","rows":rows,
+            "summary":summarize(rows),"database_bytes":size,"refined_database_bytes":refined_size,
+            "refined_routes":[r["arms"]["refined"].get("route") for r in rows],
             "routes":[r["arms"]["persistent"].get("route") for r in rows],
             "scope":"one fresh process per call; pinned source and derived targets; shared fixture construction excluded",
             "portfolio_requested_conflicts":60000,"native_requested_conflicts":20000,

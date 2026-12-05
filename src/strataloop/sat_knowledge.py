@@ -36,6 +36,36 @@ class SatKnowledge:
             db.execute("INSERT OR IGNORE INTO sat_archive_revoked VALUES(?)",(identity,))
             db.execute("DELETE FROM sat_archive WHERE identity=?",(identity,))
 
+    def backfill_components(self,limit=16):
+        """Explicit bounded maintenance; never invoke a solver.
+        Verify archived content before indexing; recheck under write lock.
+        """
+        if type(limit) is not int or not 1<=limit<=MAX_ENTRIES:
+            raise ValueError("backfill limit")
+        start=perf_counter_ns()
+        with self.store.transaction() as db:
+            rows=db.execute("SELECT identity,n,m,payload,fingerprint FROM sat_archive WHERE components IS NULL AND length(CAST(payload AS BLOB))<=? AND identity NOT IN (SELECT identity FROM sat_archive_revoked) ORDER BY identity LIMIT ?",(MAX_PAYLOAD,limit)).fetchall()
+        updated=invalid=stale=0
+        for identity,n,m,payload,fingerprint in rows:
+            try:
+                entry=json.loads(payload)
+                if type(entry) is not dict or set(entry)!={"n","clauses","witness"}:
+                    raise ValueError("archive entry")
+                clauses=entry["clauses"]
+                validate_formula(entry["n"],clauses)
+                if entry["n"]!=n or len(clauses)!=m or digest({"n":n,"clauses":clauses})!=identity or not verify(entry,entry["witness"]) or structural_fingerprint(n,clauses)!=fingerprint:
+                    raise ValueError("archive identity or witness")
+                signature=json.dumps(component_sizes(n,clauses),separators=(",",":"))
+            except (ValueError,TypeError,KeyError,RecursionError,OverflowError):
+                invalid+=1
+                continue
+            with self.store.transaction() as db:
+                cur=db.execute("UPDATE sat_archive SET components=? WHERE identity=? AND n=? AND m=? AND payload=? AND fingerprint=? AND components IS NULL AND identity NOT IN (SELECT identity FROM sat_archive_revoked)",(signature,identity,n,m,payload,fingerprint))
+                updated+=cur.rowcount
+                stale+=1-cur.rowcount
+        return {"examined":len(rows),"updated":updated,"invalid":invalid,"stale":stale,
+                "elapsed_ns":perf_counter_ns()-start,"execution_authorized":False}
+
     def solve(self,raw,expected_sha256,conflicts=20000):
         if type(conflicts) is not int or not 1<=conflicts<=1000000:
             raise ValueError("conflict budget")
