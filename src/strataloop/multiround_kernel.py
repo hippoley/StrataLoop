@@ -80,8 +80,10 @@ class MultiRoundKernel:
         status="UNRESOLVED"
         # Initial perception: dimensions and known candidates. Every later
         # observation is from a real attempt, not invented confidence.
-        candidates=[("constant_one",[1]*n),("constant_zero",[0]*n)]
-        candidates.extend(("memory",list(w)) for w in reversed(self.memory) if len(w)==n)
+        # Revalidate the most recent compatible memory first. A hit avoids
+        # spending probe units on generic candidates; a miss still falls back.
+        candidates=[("memory",list(w)) for w in reversed(self.memory) if len(w)==n]
+        candidates.extend((("constant_one",[1]*n),("constant_zero",[0]*n)))
         seen=set()
         for kind,w in candidates:
             key=tuple(w)
