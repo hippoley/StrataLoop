@@ -35,8 +35,8 @@ certificate audit. It compares fresh-kernel direct execution, persistent in-proc
 memory, and portable export/restore over both all-compatible and mixed-transfer
 cohorts; all three arms pay the same independent certificate-audit cost. CI runs the experiment and archives its raw report.
 
-The workload includes an all-compatible positive control and a mixed-transfer
-stress test. In the latter, an incompatible memory candidate must be rejected,
+The workload includes an all-compatible positive control, a mixed-transfer
+stress test, and an unrelated-transfer negative control. In the latter, an incompatible memory candidate must be rejected,
 the solver must recover, and a later task must be able to reuse the newly learned
 family. These synthetic tests are not evidence of external generalization, a
 harder SAT frontier, or RSI.
@@ -84,7 +84,7 @@ This is an adaptation of the composition idea, not a reproduction of the
 8-GPU benchmark and not evidence of RSI. The next experiment must add a
 disjoint final audit, real multi-stage agents and independent domain results.
 
-The first executable integration now connects MultiRoundKernel discovery, typed state transfer and independent target-witness audit. See [the SAT chain probe](docs/RSI-MULTIROUND-SAT-CHAIN-PROBE.md).
+The canonical executable integration is src/strataloop/multiround_chain_experiment.py; the experiment protocol and measured evidence are documented in the chain experiment note.
 
 See [the adaptation note](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) and run:
 
