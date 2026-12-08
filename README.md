@@ -49,6 +49,27 @@ python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
 python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4
 ```
 
+### Cross-domain evidence-contract fan-out
+
+One immutable evidence-contract artifact is now consumed by three independent
+domain adapters: SAT witness verification, Graph coloring replay, and Agent
+action-evidence policy checking. Each branch pins its own cohort, evaluator,
+grader and environment revision. CI checks that every branch received the exact
+same artifact envelope and archives the branch receipts.
+
+The Agent branch replays the committed Reality Probe 002 *reported metrics*
+against its pinned baseline; it does not replay Agent runtime execution. The
+SAT and Graph branches verify certificates, not physical actions. This is a
+cross-domain evidence-consumption probe, not a learned meta-optimizer or proof
+of broad generalization.
+
+See [the fan-out protocol](docs/RSI-META-TASK-FANOUT.md).
+
+```bash
+python -m unittest discover -s tests -p test_meta_task_fanout.py -v
+python -m strataloop.meta_task_fanout
+```
+
 ### Mini-Frontier-Lab-inspired environment composition
 
 StrataLoop now has a low-cost contract for composing research environments:
