@@ -30,13 +30,16 @@ witnesses are probed before generic constant candidates; incompatible memories
 fall through to the existing solver portfolio and can teach a new task family.
 
 A three-stage experiment connects the existing kernel to the environment-chain
-contract: source discovery, state hand-off to related target tasks, and a separate
+contract: source discovery, state hand-off to target tasks, and a separate
 certificate audit. It compares fresh-kernel direct execution, persistent in-process
-memory, and portable export/restore over both all-compatible and mixed-transfer
-cohorts; all three arms pay the same independent certificate-audit cost. CI runs the experiment and archives its raw report.
+memory, portable embedded hand-offs and compact content-addressed hand-offs over
+all-compatible, mixed-transfer and unrelated-transfer cohorts. Every arm pays the
+same independent certificate-audit cost. CI archives the raw report.
 
 The workload includes an all-compatible positive control, a mixed-transfer
-stress test, and an unrelated-transfer negative control. In the latter, an incompatible memory candidate must be rejected,
+stress test, and an unrelated-transfer negative control. Content-addressed mode
+passes task IDs and SHA-256 references instead of duplicating raw CNF bytes in
+each artifact. Stage receipts record serialized output-payload bytes. In the latter, an incompatible memory candidate must be rejected,
 the solver must recover, and a later task must be able to reuse the newly learned
 family. These synthetic tests are not evidence of external generalization, a
 harder SAT frontier, or RSI.
@@ -64,7 +67,7 @@ cross-domain evidence-consumption probe, not a learned meta-optimizer or proof
 of broad generalization.
 
 See [the fan-out protocol](docs/RSI-META-TASK-FANOUT.md).
-The observed 20/20 CI run, experiment medians, cohort/grader digests and artifact hashes are retained in [the adaptation evidence receipt](evidence/mini-frontier-lab-adaptation-ci-20261208.json).
+The cross-domain 20/20 CI observation is retained in [the adaptation evidence receipt](evidence/mini-frontier-lab-adaptation-ci-20261208.json). The v0.6 portable-chain payload and timing audit is retained in [the chain evidence receipt](evidence/multiround-chain-v06-ci-20261208.json).
 
 ```bash
 python -m unittest discover -s tests -p test_meta_task_fanout.py -v

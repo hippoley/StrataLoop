@@ -36,14 +36,18 @@ per-stage wall-time budgets.
 
 ## Direct control
 
-Three arms isolate the source of any gain:
+Four arms isolate the source of any gain:
 
 - **Direct** creates a fresh kernel for the source task and every target task.
 - **Persistent** uses one in-process kernel across source and target tasks, with
   the same independent certificate audit but no state serialization.
-- **Portable chain** solves the source once, serializes its bounded memory,
-  restores it in a new kernel object, then attempts each target using
-  revalidated memory candidates before allowing the existing solver fallback.
+- **Portable embedded** serializes the bounded memory and repeats the source
+  and target CNF bytes in each subsequent hand-off.
+- **Portable content-addressed** serializes the bounded memory plus only
+  source/target ID and SHA-256 references. Later stages resolve the references
+  against the pinned immutable task manifest rather than embedding the CNF bytes
+  again. This is a local manifest-resolver experiment, not yet a remote object
+  store or a real cross-process fetch.
 
 The kernel now checks the most recent compatible memory candidates before
 generic constant candidates. This changes only probe order: every remembered
@@ -55,7 +59,8 @@ The report includes:
 - memory-hit counts;
 - task and certificate completion;
 - the same independent certificate audit in all arms;
-- direct, persistent and portable-chain wall-clock time;
+- direct, persistent, embedded-chain and content-addressed-chain wall-clock time;
+- output payload bytes for every stage artifact;
 - the portable hand-off overhead relative to persistent in-process memory;
 - per-stage elapsed cost and artifact lineage;
 - independent audit outcomes.
@@ -68,8 +73,10 @@ still retained that audit asymmetry. Version v0.3 corrected the comparison: all 
 certificate audit and charged it to wall time. Version v0.4 adds a mixed
 compatibility cohort to measure negative-transfer rejection and fallback
 recovery. Version v0.5 adds a fully unrelated-family negative control, where
-no source or prior target witness should transfer. Only versions with matching
-audit scope should be used for comparative conclusions.
+no source or prior target witness should transfer. Version v0.6 adds a
+content-addressed reference hand-off arm and per-stage serialized-payload byte
+accounting. Only versions with matching audit scope should be used for
+comparative conclusions.
 
 ## Cohort design and limits
 
@@ -144,12 +151,73 @@ break-even point as solver cost, target count and cross-process isolation grow.
 
 ## v0.5 unrelated-transfer negative control
 
-The v0.5 CI run adds a third regime in which source and target tasks have
-distinct non-constant satisfying assignments. The expected result is zero
-memory hits across targets, with solver fallback on every target and successful
-independent certificate audits. This is a negative control for unsafe or
-over-eager reuse, not evidence of generalization. Results are pending the
-corresponding CI artifact and digest audit.
+Source: GitHub Actions run
+[47972590787](https://github.com/hippoley/StrataLoop/actions/runs/47972590787),
+20/20 jobs successful. The third regime assigns every target a distinct,
+non-constant satisfying assignment. Across three seeds, three repeats and four
+targets per stream, all nine portable-chain trials completed and passed the
+independent certificate audit. Across the 36 target executions there were
+zero memory hits, 36 solver fallbacks and zero false-positive memory hits.
+This verifies safe rejection and fallback in the controlled fixture; it is not
+generalization to unrelated external SAT instances.
+
+## v0.6 content-addressed hand-off optimization
+
+Source: GitHub Actions run
+[47973650001](https://github.com/hippoley/StrataLoop/actions/runs/47973650001),
+20/20 jobs successful. Three seeds, three repeats, four targets per stream,
+three regimes and four arms were evaluated. Every embedded and content-addressed
+chain completed; all direct, persistent and chain certificate audits passed.
+
+### End-to-end wall-time ratios
+
+Values are ranges across the three seed-level medians; 1.0 means parity with the
+reference arm.
+
+| Regime | Embedded / Direct | Content-addressed / Direct | Content-addressed / Embedded |
+| --- | ---: | ---: | ---: |
+| All-compatible | 1.010–1.024x | 0.976–0.989x | 0.941–0.960x |
+| Mixed-transfer | 1.117–1.148x | 1.070–1.077x | 0.938–0.964x |
+| Unrelated-transfer | 1.135–1.312x | 1.152–1.268x | 0.970–1.014x |
+
+### Serialized output payload size
+
+| Regime | Embedded | Content-addressed | Reduction |
+| --- | ---: | ---: | ---: |
+| All-compatible | 14.7–15.0 KB | 6.28 KB | 57.2–58.0% |
+| Mixed-transfer | 15.1–15.4 KB | 6.72 KB | 55.5–56.4% |
+| Unrelated-transfer | 16.4–16.6 KB | 7.65 KB | 53.3–53.8% |
+
+### Correctness and work counts
+
+- All-compatible: 5 direct solver calls versus 1 in both chain arms; four
+  target memory hits.
+- Mixed-transfer: 5 direct calls versus 2 in both chain arms; three memory
+  hits, one incompatible-family fallback and subsequent learned-family reuse.
+- Unrelated-transfer: 5 calls in every arm, zero memory hits, and four safe
+  fallbacks per chain trial.
+- All 27 trials per chain arm completed and passed independent certificate
+  audit. The unrelated regime produced 36/36 expected fallbacks and zero
+  false-positive memory hits.
+
+Interpretation: replacing repeated raw-CNF payloads with digest-pinned manifest
+references reduced serialized stage-output bytes by 53–58%. It also improved
+wall time by about 3.6–6.2% versus embedded hand-offs on compatible and
+mixed-transfer cohorts. On unrelated tasks, where solver fallback dominates,
+the timing difference was within roughly -1.4% to +3.0%. The compact chain is
+near parity with direct execution on the easy all-compatible fixture, but
+remains slower on mixed and unrelated tasks. It is a payload-efficiency
+improvement, not proof of net research or solver speedup.
+
+The manifest resolver in this experiment is local to the harness. A real
+remote artifact store, network fetch cost, access control, expiry, revocation
+and independent cross-process reproduction remain untested.
+
+The report is retained as artifact 16129311508. ZIP SHA-256:
+c53dcf063801db10dbb3bb89bf892564dcaa46f2ac179501413472deaef3f91f.
+Extracted report SHA-256:
+4d47680c799c88b75cb58dd07d1a02089b3bab5bc5be93c0ec532cbdc5108b3f.
+See evidence/multiround-chain-v06-ci-20261208.json for the compact receipt.
 
 ## Reproduction
 

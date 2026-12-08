@@ -1,0 +1,175 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.2",
+  "experiment": "multiround-chain-content-addressed-handoff-v0.6",
+  "source": {
+    "repository": "hippoley/StrataLoop",
+    "branch": "research/mini-frontier-chain-20261208",
+    "revision": "095b7a25953b67d00ed99de860a640c4d1a6ba19",
+    "workflow": "ci",
+    "workflow_run_id": 47973650001,
+    "workflow_conclusion": "success",
+    "successful_jobs": 20,
+    "total_jobs": 20,
+    "scope": "GitHub Actions observations; raw report retained as workflow artifact"
+  },
+  "artifact": {
+    "name": "multiround-chain-experiment-report",
+    "artifact_id": 16129311508,
+    "zip_sha256": "c53dcf063801db10dbb3bb89bf892564dcaa46f2ac179501413472deaef3f91f",
+    "report_sha256": "4d47680c799c88b75cb58dd07d1a02089b3bab5bc5be93c0ec532cbdc5108b3f",
+    "report_schema": "strataloop.multiround-chain-experiment.v0.6",
+    "report_bytes": 881746
+  },
+  "parameters": {
+    "seeds": [
+      1201,
+      1301,
+      1409
+    ],
+    "repeats_per_seed": 3,
+    "variables": 32,
+    "targets_per_stream": 4,
+    "regimes": [
+      "all_compatible",
+      "mixed_transfer",
+      "unrelated_transfer"
+    ],
+    "arms": [
+      "direct",
+      "persistent",
+      "portable_chain_embedded",
+      "portable_chain_content_addressed"
+    ],
+    "solver_budget_units_per_task": 4,
+    "conflict_budget": 20000
+  },
+  "groups": {
+    "all_compatible": {
+      "persistent_over_direct_ratio": [
+        0.796,
+        0.802
+      ],
+      "embedded_over_direct_ratio": [
+        1.01,
+        1.024
+      ],
+      "content_addressed_over_direct_ratio": [
+        0.976,
+        0.989
+      ],
+      "content_addressed_over_embedded_ratio": [
+        0.941,
+        0.96
+      ],
+      "embedded_payload_bytes": [
+        14656,
+        14962
+      ],
+      "content_addressed_payload_bytes": [
+        6278,
+        6278
+      ],
+      "solver_calls": {
+        "direct": 5,
+        "persistent": 1,
+        "embedded": 1,
+        "content_addressed": 1
+      },
+      "target_memory_hits": 4
+    },
+    "mixed_transfer": {
+      "persistent_over_direct_ratio": [
+        0.858,
+        0.873
+      ],
+      "embedded_over_direct_ratio": [
+        1.117,
+        1.148
+      ],
+      "content_addressed_over_direct_ratio": [
+        1.07,
+        1.077
+      ],
+      "content_addressed_over_embedded_ratio": [
+        0.938,
+        0.964
+      ],
+      "embedded_payload_bytes": [
+        15093,
+        15397
+      ],
+      "content_addressed_payload_bytes": [
+        6715,
+        6717
+      ],
+      "solver_calls": {
+        "direct": 5,
+        "persistent": 2,
+        "embedded": 2,
+        "content_addressed": 2
+      },
+      "target_memory_hits": 3
+    },
+    "unrelated_transfer": {
+      "persistent_over_direct_ratio": [
+        0.983,
+        0.996
+      ],
+      "embedded_over_direct_ratio": [
+        1.135,
+        1.312
+      ],
+      "content_addressed_over_direct_ratio": [
+        1.152,
+        1.268
+      ],
+      "content_addressed_over_embedded_ratio": [
+        0.97,
+        1.014
+      ],
+      "embedded_payload_bytes": [
+        16383,
+        16571
+      ],
+      "content_addressed_payload_bytes": [
+        7651,
+        7654
+      ],
+      "solver_calls": {
+        "direct": 5,
+        "persistent": 5,
+        "embedded": 5,
+        "content_addressed": 5
+      },
+      "target_memory_hits": 0
+    }
+  },
+  "validation": {
+    "chain_trials_per_portable_arm": 27,
+    "embedded_chains_complete": true,
+    "content_addressed_chains_complete": true,
+    "all_direct_audits_passed": true,
+    "all_persistent_audits_passed": true,
+    "all_embedded_audits_passed": true,
+    "all_content_addressed_audits_passed": true,
+    "unrelated_control": {
+      "chain_trials": 9,
+      "target_executions": 36,
+      "solver_fallbacks": 36,
+      "memory_hits": 0,
+      "false_memory_hits": 0
+    }
+  },
+  "interpretation": "Content-addressed task references reduce serialized stage-output payload bytes by 53.3–58.0%. They improve wall time by 3.6–6.2% versus embedded hand-offs on compatible and mixed cohorts. The local manifest resolver is not a remote artifact store; no external generalization or RSI claim is established.",
+  "decision": {
+    "status": "retain_content_addressed_handoff_contract",
+    "not_claimed": [
+      "net end-to-end speedup across all regimes",
+      "external task-family generalization",
+      "remote object-store performance",
+      "recursive self-improvement",
+      "production promotion"
+    ],
+    "next_evidence": "Measure a real remote content-addressed artifact store with network, authorization, expiry/revocation and cross-process replay costs; compare on predeclared external SAT holdouts."
+  }
+}

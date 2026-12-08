@@ -1,6 +1,6 @@
 # Mini-Frontier-Lab adaptation: chain-of-environments for StrataLoop
 
-Status: research design + low-cost contract implementation, not a benchmark result.
+Status: typed composition contract plus controlled SAT integration; CI observations are synthetic and do not establish external generalization.
 
 Reference:
 - Paper: https://mini-frontier-lab.ai/paper/mini-frontier-lab.pdf
@@ -104,5 +104,4 @@ negative evidence and whether it improved held-out results per unit cost.
 7. No promotion if any required leaf is missing, invalid or materially regresses.
 8. Independent reproduction before making an RSI or generalization claim.
 
-The contract tests establish only the hand-off semantics and basic fan-out
-isolation rules. The remaining criteria are open research work.
+The contract tests establish hand-off semantics, basic fan-out isolation, negative-transfer rejection and content-addressed payload reduction. The remaining criteria—remote artifact resolution, real multi-stage agents, external holdouts and independent reproduction—are open research work. See the v0.6 chain evidence receipt at evidence/multiround-chain-v06-ci-20261208.json.

@@ -189,3 +189,39 @@ generalization. Results pending until the new CI artifact is audited.
 Duplicate wrapper cleanup: use multiround_chain_experiment.py as the sole
 SAT-chain integration. A second thin wrapper around the same kernel and
 environment contract was removed to avoid parallel implementations.
+
+
+### MultiRound chain v0.6: content-addressed hand-off cost reduction
+
+Run 47973650001 completed 20/20 GitHub Actions jobs. The archived
+multiround-chain-experiment v0.6 report was downloaded and its ZIP digest
+matched the Actions upload log. Three seeds, three repeats, four targets,
+three controlled transfer regimes and four arms (direct, persistent,
+portable-embedded, portable-content-addressed) were evaluated.
+
+- All 27 trials in each chain arm completed and passed independent certificate
+  audit. Direct and persistent controls also passed all audits.
+- Content-addressed hand-offs replace repeated raw-CNF payloads with pinned
+  source/target ID + SHA-256 references resolved from the immutable local
+  task manifest.
+- Serialized output payload bytes fell 53.3–58.0% across regimes.
+- Relative to embedded hand-offs, content-addressed wall time improved
+  3.6–6.2% on all-compatible and mixed-transfer cohorts; unrelated-transfer
+  timing was within approximately -1.4% to +3.0%.
+- Content-addressed chain remained 7.0–7.7% slower than direct on
+  mixed-transfer and 15.2–26.8% slower on unrelated-transfer. On the easy
+  all-compatible fixture it was 1.1–2.4% faster than direct, a small synthetic
+  observation, not a performance claim.
+- Unrelated negative control: 36/36 target fallbacks, zero memory hits and
+  zero false-positive reuse across nine chain trials.
+
+Decision: retain content-addressed hand-offs as the smaller, safer composition
+contract. Do not claim net speedup or external generalization. The resolver is
+still local to the harness; remote object-store/network costs, authorization,
+expiry/revocation and true cross-process reproduction remain open.
+
+Evidence receipt: evidence/multiround-chain-v06-ci-20261208.json.
+Artifact 16129311508; ZIP SHA-256
+c53dcf063801db10dbb3bb89bf892564dcaa46f2ac179501413472deaef3f91f;
+extracted report SHA-256
+4d47680c799c88b75cb58dd07d1a02089b3bab5bc5be93c0ec532cbdc5108b3f.
