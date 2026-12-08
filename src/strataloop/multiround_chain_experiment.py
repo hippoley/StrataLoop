@@ -62,51 +62,89 @@ def _task(task_id: str, raw: bytes) -> dict[str, str]:
     }
 
 
-def build_task_stream(seed: int, target_count: int = 4, variables: int = 32) -> dict[str, object]:
-    """Build one source and related targets without putting the witness in the task payload."""
+def build_task_stream(
+    seed: int,
+    target_count: int = 4,
+    variables: int = 32,
+    regime: str = "all_compatible",
+) -> dict[str, object]:
+    """Build related tasks; evaluator-only labels never enter the environment payload."""
     if type(seed) is not int:
         raise ValueError("seed must be an integer")
     if type(target_count) is not int or not 1 <= target_count <= 16:
         raise ValueError("target_count must be in [1, 16]")
     if type(variables) is not int or not 4 <= variables <= 256:
         raise ValueError("variables must be in [4, 256]")
+    if regime not in ("all_compatible", "mixed_transfer"):
+        raise ValueError("unknown transfer regime")
 
     rng = random.Random(seed)
     witness = [rng.randrange(2) for _ in range(variables)]
     witness[0], witness[1] = 0, 1
-    units = [[index + 1 if bit else -(index + 1)] for index, bit in enumerate(witness)]
-    source = _task(f"{seed}:source", _serialize_cnf(variables, units))
+    source_units = [
+        [index + 1 if bit else -(index + 1)]
+        for index, bit in enumerate(witness)
+    ]
+    source = _task(f"{seed}:source", _serialize_cnf(variables, source_units))
 
     targets = []
+    evaluation_labels = []
     for target_index in range(target_count):
+        target_witness = list(witness)
+        label = "source_family"
+        if regime == "mixed_transfer" and target_index % 2 == 1:
+            # First odd target creates a second satisfiable family. Later odd
+            # targets should reuse the witness learned by that fallback.
+            target_witness[0] = 1
+            target_witness[2] = 0
+            label = (
+                "new_family_fallback"
+                if target_index == 1
+                else "learned_family_reuse"
+            )
+
+        units = [
+            [index + 1 if bit else -(index + 1)]
+            for index, bit in enumerate(target_witness)
+        ]
         target_rng = random.Random(seed * 1009 + target_index * 9176 + 37)
         clauses = [list(clause) for clause in units]
         for _ in range(variables * 2):
             indexes = target_rng.sample(range(variables), 3)
             clauses.append([
-                index + 1 if witness[index] else -(index + 1)
+                index + 1 if target_witness[index] else -(index + 1)
                 for index in indexes
             ])
         target_rng.shuffle(clauses)
-        targets.append(_task(
+        task = _task(
             f"{seed}:target:{target_index}",
             _serialize_cnf(variables, clauses),
-        ))
+        )
+        targets.append(task)
+        evaluation_labels.append({
+            "id": task["id"],
+            "expected_transfer": label,
+        })
 
     return {
         "schema": "strataloop.multiround-task-stream.v1",
         "source": source,
         "targets": targets,
+        "evaluation_labels": evaluation_labels,
         "parameters": {
             "seed": seed,
             "target_count": target_count,
             "variables": variables,
+            "regime": regime,
             "solver_budget_units_per_task": SOLVER_BUDGET,
             "conflict_budget": CONFLICT_BUDGET,
         },
-        "scope": "synthetic related-task positive control; targets share a unique witness",
+        "scope": (
+            "synthetic related-task positive control; targets share a unique witness"
+            if regime == "all_compatible"
+            else "synthetic two-family transfer stress test; evaluator labels are not task inputs"
+        ),
     }
-
 
 def _independent_witness_check(task: dict[str, object], witness: object) -> bool:
     """Separate certificate checker; deliberately does not call external_dimacs.verify."""
