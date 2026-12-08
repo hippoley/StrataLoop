@@ -87,3 +87,38 @@ class MultiRoundTests(unittest.TestCase):
         r=k.run(*cnf("p cnf 1 1\n1 0\n"),budget=2)
         self.assertEqual(r["policy_updates"],0)
         self.assertEqual(k.statistics,{})
+
+
+    def test_failure_feedback_never_rewards_cheap_failed_probe_before_aging(self):
+        k=MultiRoundKernel(adaptive=True)
+        scope=(2,2)
+        for action,cost in (("constant_one",1),("constant_zero",1000),("memory",10000),("g3",10**12)):
+            for _ in range(32):
+                before=k._score(scope,action)
+                k._observe(scope,action,False,cost)
+                self.assertLess(k._score(scope,action),before)
+
+    def test_success_reward_is_cost_sensitive(self):
+        from fractions import Fraction
+        k=MultiRoundKernel(adaptive=True)
+        scope=(2,2)
+        prior=k._score(scope,"g3")
+        self.assertEqual(prior,Fraction(1,20000))
+        k._observe(scope,"g3",True,1000)
+        k._observe(scope,"m22",True,100000)
+        self.assertGreater(k._score(scope,"g3"),prior)
+        self.assertLess(k._score(scope,"m22"),prior)
+        self.assertEqual(k._score(scope,"g3"),Fraction(2,21000))
+
+    def test_statistics_aging_is_bounded_and_scope_isolated(self):
+        k=MultiRoundKernel(adaptive=True)
+        scope=(2,2)
+        other=(3,2)
+        for i in range(200):
+            k._observe(scope,"g3",i%2==0,1000)
+        a,h,total=k.statistics[(scope,"g3")]
+        self.assertTrue(1<=a<=64)
+        self.assertTrue(0<=h<=a)
+        self.assertGreater(total,0)
+        self.assertEqual(k._score(other,"g3"),k._score(other,"m22"))
+        self.assertEqual(k.policy_updates,200)

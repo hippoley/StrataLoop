@@ -29,9 +29,12 @@ class MultiRoundKernel:
 
     def _score(self,scope,action):
         attempts,hits,total=self.statistics.get((scope,action),(0,0,0))
-        # Laplace-smoothed success rate / smoothed mean observed cost.
-        # Priors are explicit fixed heuristic, not trained parameters.
-        return Fraction((hits+1)*(attempts+1),(attempts+2)*(total+10000))
+        # Use the SAME pseudo-observation count for success and cost:
+        # ((hits+1)/(attempts+2)) / ((total+20000)/(attempts+2)).
+        # A failure increases cost without adding a success, so it cannot
+        # improve the score within a non-decaying observation interval.
+        # Aging at 64 observations deliberately relaxes that property.
+        return Fraction(hits+1,total+20000)
 
     def _observe(self,scope,action,success,cost):
         if not self.adaptive:
