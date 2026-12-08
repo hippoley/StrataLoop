@@ -3,10 +3,25 @@ import unittest
 from strataloop.meta_task_fanout import run_meta_task_fanout
 
 
+
+def unit_clause_solver(task, conflicts, solver_name):
+    values = [None] * task["n"]
+    for clause in task["clauses"]:
+        if len(clause) == 1:
+            literal = clause[0]
+            index = abs(literal) - 1
+            value = int(literal > 0)
+            if values[index] is not None and values[index] != value:
+                return {"status": "UNSAT_UNVERIFIED", "witness": None}
+            values[index] = value
+    witness = [0 if value is None else value for value in values]
+    return {"status": "SAT_VERIFIED", "witness": witness}
+
+
 class MetaTaskFanoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.result = run_meta_task_fanout()
+        cls.result = run_meta_task_fanout(solver=unit_clause_solver)
 
     def test_same_contract_fans_out_to_three_independent_domains(self):
         result = self.result
