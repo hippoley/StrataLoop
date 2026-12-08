@@ -5,7 +5,7 @@ results. This is not an RSI claim.
 
 ## Research question
 
-Can a witness discovered by the existing bounded \`MultiRoundKernel\` be exported
+Can a witness discovered by the existing bounded `MultiRoundKernel` be exported
 as a portable state artifact, restored in a fresh kernel instance, and reused
 on later related SAT tasks only after the target CNF independently validates it?
 
@@ -15,7 +15,7 @@ for the next environment?
 
 ## Three stages
 
-1. **Source discovery** — run the existing \`MultiRoundKernel\` against one
+1. **Source discovery** — run the existing `MultiRoundKernel` against one
    SHA-256-pinned DIMACS task. The solver's witness is accepted only after the
    kernel's normal certificate verification. Export a versioned state snapshot.
 2. **Target transfer** — instantiate a fresh kernel, restore the snapshot, and
@@ -27,7 +27,8 @@ for the next environment?
    result can complete the task.
 3. **Independent audit** — parse every pinned CNF again and check every
    certificate with a separate verifier implementation. Confirm that each
-   target used the transferred witness and did not invoke a solver fallback.
+   target followed an accounted route: a verified memory hit or a successful
+   solver fallback after memory rejection.
 
 The chain receipt binds the three stages with parent-linked artifact-envelope
 digests, pinned environment/evaluator/grader revisions, cohort digests, and
@@ -41,8 +42,8 @@ Three arms isolate the source of any gain:
 - **Persistent** uses one in-process kernel across source and target tasks, with
   the same independent certificate audit but no state serialization.
 - **Portable chain** solves the source once, serializes its bounded memory,
-  restores it in a new kernel object, then attempts each target using only
-  revalidated memory candidates.
+  restores it in a new kernel object, then attempts each target using
+  revalidated memory candidates before allowing the existing solver fallback.
 
 The kernel now checks the most recent compatible memory candidates before
 generic constant candidates. This changes only probe order: every remembered
@@ -81,9 +82,11 @@ Two regimes are now evaluated:
   witness. Evaluator-only compatibility labels are kept outside the environment
   artifact and are used only for post-hoc diagnosis.
 
-The hidden assignments are not included in task payloads or supplied to the
-solver. These are **synthetic related-task controls**. They establish whether
-portable state hand-off, negative-transfer rejection and fallback learning work.
+The hidden assignments and expected compatibility labels are not included in
+the environment task payloads or supplied to the solver. Labels are retained
+only by the outer evaluator for post-hoc diagnostics. These are **synthetic
+related-task controls**. They establish whether portable state hand-off,
+negative-transfer rejection and fallback learning work.
 They do not establish:
 - generalization to unrelated SAT instances;
 - performance on a difficult external SATLIB or industrial corpus;
@@ -99,12 +102,12 @@ export/restore modes with equal total solver and wall-time budgets.
 
 ## Reproduction
 
-\`\`\`bash
+```bash
 python -m unittest discover -s tests -p test_multiround_kernel.py -v
 python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
 python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4
-\`\`\`
+```
 
-The GitHub Actions job \`meta-harness\` runs the tests and archives
-\`multiround-chain-experiment.json\` as the \`multiround-chain-experiment-report\`
+The GitHub Actions job `meta-harness` runs the tests and archives
+`multiround-chain-experiment.json` as the `multiround-chain-experiment-report`
 artifact.
