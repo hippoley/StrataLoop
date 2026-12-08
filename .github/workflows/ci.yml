@@ -190,6 +190,14 @@ jobs:
       - run: python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
       - run: python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4 > multiround-chain-experiment.json
       - run: python -c 'import json; r=json.load(open("multiround-chain-experiment.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - run: python -m unittest discover -s tests -p test_meta_task_fanout.py -v
+      - run: python -m strataloop.meta_task_fanout > meta-task-fanout.json
+      - run: python -c 'import json; r=json.load(open("meta-task-fanout.json")); print(json.dumps({k:r[k] for k in ("complete","same_framework_artifact_for_all_domains","independent_cohort_digests","distinct_grader_revisions","rsi_verified")},sort_keys=True)); print(json.dumps([{ "domain":b["domain"],"decision":b["result"]["decision"],"scope":b["result"]["scope"],"cohort":b["cohort_sha256"],"grader":b["grader_sha256"]} for b in r["branches"]],sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-task-evidence-fanout-report
+          path: meta-task-fanout.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: multiround-chain-experiment-report
