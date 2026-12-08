@@ -55,9 +55,7 @@ invent another solver:
 5. Final held-out audit — evaluate the complete chain on a disjoint, externally
    sourced cohort and charge every discovery, transfer, replay and verification cost.
 
-The first four steps can be composed with existing StrataLoop components. The final
-held-out audit is still a research task: this contract does not claim that the
-current CI's planted SAT cohorts constitute an external frontier benchmark.
+The canonical SAT implementation is src/strataloop/multiround_chain_experiment.py and is covered by tests/test_multiround_chain_experiment.py. It composes the existing kernel, portable state export/restore and a separate certificate checker. The synthetic cohorts remain plumbing and transfer controls; the final externally sourced holdout is still open. See docs/RSI-MULTIROUND-CHAIN-EXPERIMENT.md for the measured cost boundary.
 
 ## Meta-task adaptation
 
