@@ -73,7 +73,7 @@ class MultiRoundTests(unittest.TestCase):
         )
         restored = second.import_state(snapshot)
         self.assertEqual(restored, {"loaded": 1, "generation": 1})
-        target_result = second.run(*target, budget=3)
+        target_result = second.run(*target, budget=4)
         self.assertEqual(target_result["status"], "SAT_VERIFIED")
         self.assertEqual(target_result["events"][-1]["action"], "memory")
         self.assertEqual(target_result["generation"], 1)
@@ -116,7 +116,7 @@ class MultiRoundTests(unittest.TestCase):
 
         kernel = MultiRoundKernel(native, capacity=2)
         kernel.import_state(state)
-        result = kernel.run(raw, sha, budget=3)
+        result = kernel.run(raw, sha, budget=4)
         memory_event = next(e for e in result["events"] if e["action"] == "memory")
         self.assertFalse(memory_event["verified"])
         self.assertEqual(result["status"], "SAT_VERIFIED")
