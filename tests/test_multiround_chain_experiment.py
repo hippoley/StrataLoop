@@ -1,5 +1,6 @@
 import unittest
 
+from strataloop.environment_chain import EnvironmentArtifact
 from strataloop.multiround_chain_experiment import (
     build_task_stream,
     run_trial,
@@ -135,6 +136,32 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         self.assertEqual(diagnostics["false_memory_hits_on_new_family"], 0)
         self.assertEqual(chain["stages"][1]["metric_value"], 0.75)
         self.assertFalse(chain["rsi_verified"])
+
+
+    def test_evaluation_labels_are_not_in_environment_input_artifact(self):
+        stream = build_task_stream(
+            seed=1601,
+            target_count=4,
+            variables=12,
+            regime="mixed_transfer",
+        )
+        result = run_chain_trial(stream, solver=unit_clause_solver)
+        payload = {
+            key: value for key, value in stream.items()
+            if key != "evaluation_labels"
+        }
+        expected = EnvironmentArtifact.create(
+            artifact_id=f"sat-stream:{stream['parameters']['seed']}",
+            kind="sat-task-stream",
+            schema_version="v1",
+            producer_environment="multiround-chain-fixture",
+            payload=payload,
+        )
+        self.assertEqual(
+            result["stages"][0]["input_artifact_sha256"],
+            expected.artifact_sha256,
+        )
+        self.assertEqual(len(stream["evaluation_labels"]), 4)
 
 
 if __name__ == "__main__":
