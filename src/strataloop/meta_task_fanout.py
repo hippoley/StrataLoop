@@ -11,6 +11,7 @@ import inspect
 import json
 from pathlib import Path
 from time import perf_counter_ns
+from typing import Callable
 
 from .bound_evidence import verify as verify_bound_evidence
 from .environment_chain import (
@@ -168,7 +169,7 @@ def _domain_fixtures() -> dict[str, object]:
     }
 
 
-def run_meta_task_fanout() -> dict[str, object]:
+def run_meta_task_fanout(solver: Callable | None = None) -> dict[str, object]:
     """Apply one exact framework artifact to three independent evidence domains."""
     fixtures = _domain_fixtures()
     grader_shas = {
@@ -290,7 +291,11 @@ def run_meta_task_fanout() -> dict[str, object]:
         if spec.domain == "sat":
             fixture = fixtures["sat"]
             task = parse(fixture["raw"], fixture["sha256"])
-            kernel = MultiRoundKernel(capacity=4)
+            kernel = (
+                MultiRoundKernel(capacity=4)
+                if solver is None
+                else MultiRoundKernel(solver=solver, capacity=4)
+            )
             result = kernel.run(
                 fixture["raw"],
                 fixture["sha256"],
