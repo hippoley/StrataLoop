@@ -58,6 +58,8 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         self.assertEqual(result["comparison"]["memory_hits"]["persistent"], 4)
         self.assertEqual(result["comparison"]["memory_hits"]["portable_chain"], 4)
         self.assertEqual(direct["verified"], 5)
+        self.assertTrue(direct["audit_passed"])
+        self.assertEqual(direct["task_count"], 5)
         self.assertTrue(all(row["memory_hits"] == 1 for row in chain["target_results"]))
         self.assertTrue(all(row["solver_calls"] == 0 for row in chain["target_results"]))
 
