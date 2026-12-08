@@ -32,22 +32,35 @@ per-stage wall-time budgets.
 
 ## Direct control
 
-The direct arm creates a fresh kernel for the source task and for every target
-task. The chained arm solves the source once, serializes its bounded memory,
-restores it in a new process-like kernel object, then attempts each target using
-only revalidated memory candidates.
+Three arms isolate the source of any gain:
+
+- **Direct** creates a fresh kernel for the source task and every target task.
+- **Persistent** uses one in-process kernel across source and target tasks, with
+  the same independent certificate audit but no state serialization.
+- **Portable chain** solves the source once, serializes its bounded memory,
+  restores it in a new kernel object, then attempts each target using only
+  revalidated memory candidates.
+
+The kernel now checks the most recent compatible memory candidates before
+generic constant candidates. This changes only probe order: every remembered
+witness is still checked against the complete target CNF, and failed candidates
+fall through to the normal search path.
 
 The report includes:
 - solver invocation counts;
 - memory-hit counts;
 - task and certificate completion;
-- direct and chained wall-clock time;
+- direct, persistent and portable-chain wall-clock time;
+- the portable hand-off overhead relative to persistent in-process memory;
 - per-stage elapsed cost and artifact lineage;
 - independent audit outcomes.
 
 Solver-call reduction is a work-count observation, not proof of lower end-to-end
-latency. The report deliberately exposes wall time rather than assuming that
-fewer solver calls always means a faster system.
+latency. The first v0.1 run reduced solver calls from five to one, but portable
+handoff was 1.48–1.53x slower than direct execution on this deliberately easy
+positive control. That negative result motivated the persistent control and
+memory-first probe order in v0.2. The report deliberately exposes wall time
+rather than assuming that fewer solver calls always means a faster system.
 
 ## Cohort design and limits
 
