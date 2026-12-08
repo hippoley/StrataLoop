@@ -93,5 +93,49 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         self.assertTrue(all("raw_cnf" in task and "sha256" in task for task in stream["targets"]))
 
 
+    def test_mixed_transfer_rejects_incompatible_memory_then_learns_new_family(self):
+        result = run_trial(
+            seed=1501,
+            target_count=4,
+            variables=12,
+            solver=unit_clause_solver,
+            regime="mixed_transfer",
+        )
+        chain = result["chain"]
+        persistent = result["persistent"]
+        direct = result["direct"]
+
+        self.assertTrue(chain["complete"])
+        self.assertTrue(chain["audit_passed"])
+        self.assertTrue(persistent["audit_passed"])
+        self.assertTrue(direct["audit_passed"])
+        self.assertEqual(chain["memory_hits"], 3)
+        self.assertEqual(chain["solver_calls"], 2)  # source solve + one safe fallback
+        self.assertEqual(direct["solver_calls"], 5)
+        self.assertEqual(persistent["solver_calls"], 2)
+
+        targets = chain["target_results"]
+        self.assertEqual([row["memory_hits"] for row in targets], [1, 0, 1, 1])
+        self.assertEqual([row["solver_calls"] for row in targets], [0, 1, 0, 0])
+        self.assertEqual(
+            [item["expected"] for item in chain["expected_transfer"]],
+            [
+                "source_family",
+                "new_family_fallback",
+                "source_family",
+                "learned_family_reuse",
+            ],
+        )
+        diagnostics = chain["transfer_diagnostics"]
+        self.assertEqual(diagnostics["source_family_hits"], 2)
+        self.assertEqual(diagnostics["new_family_fallbacks"], 1)
+        self.assertEqual(diagnostics["learned_family_reuses"], 1)
+        self.assertEqual(diagnostics["unexpected_source_family_fallbacks"], 0)
+        self.assertEqual(diagnostics["missed_learned_family_reuses"], 0)
+        self.assertEqual(diagnostics["false_memory_hits_on_new_family"], 0)
+        self.assertEqual(chain["stages"][1]["metric_value"], 0.75)
+        self.assertFalse(chain["rsi_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()
