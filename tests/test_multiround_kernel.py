@@ -108,7 +108,7 @@ class MultiRoundTests(unittest.TestCase):
             "capacity": 2,
             "generation": 1,
             "solver_order": ["g3", "m22", "g4"],
-            "memory": [[0, 0]],
+            "memory": [[0, 1]],
         }
 
         def native(task, conflicts, solver_name):
