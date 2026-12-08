@@ -32,9 +32,13 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
             solver=unit_clause_solver,
         )
         chain = result["chain"]
+        persistent = result["persistent"]
         direct = result["direct"]
 
         self.assertTrue(chain["complete"])
+        self.assertTrue(persistent["audit_passed"])
+        self.assertEqual(persistent["solver_calls"], 1)
+        self.assertEqual(persistent["memory_hits"], 4)
         self.assertTrue(chain["audit_passed"])
         self.assertEqual(len(chain["stages"]), 3)
         self.assertEqual(
@@ -48,7 +52,11 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         self.assertEqual(chain["memory_hits"], 4)
         self.assertEqual(chain["solver_calls"], 1)
         self.assertEqual(direct["solver_calls"], 5)
-        self.assertEqual(result["comparison"]["solver_calls_saved"], 4)
+        self.assertEqual(result["comparison"]["solver_calls"]["direct"], 5)
+        self.assertEqual(result["comparison"]["solver_calls"]["persistent"], 1)
+        self.assertEqual(result["comparison"]["solver_calls"]["portable_chain"], 1)
+        self.assertEqual(result["comparison"]["memory_hits"]["persistent"], 4)
+        self.assertEqual(result["comparison"]["memory_hits"]["portable_chain"], 4)
         self.assertEqual(direct["verified"], 5)
         self.assertTrue(all(row["memory_hits"] == 1 for row in chain["target_results"]))
         self.assertTrue(all(row["solver_calls"] == 0 for row in chain["target_results"]))
