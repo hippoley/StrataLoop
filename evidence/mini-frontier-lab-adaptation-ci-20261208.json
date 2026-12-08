@@ -1,0 +1,177 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "experiment": "mini-frontier-lab-composition-adaptation",
+  "source": {
+    "repository": "hippoley/StrataLoop/StrataLoop",
+    "branch": "research/mini-frontier-chain-20261208",
+    "revision": "fb094278f7fd82d4d24fe1784b2281f172a58524",
+    "workflow": "ci",
+    "workflow_run_id": 47968695634,
+    "workflow_conclusion": "success",
+    "successful_jobs": 20,
+    "total_jobs": 20,
+    "scope": "GitHub Actions observations; raw JSON reports retained as workflow artifacts"
+  },
+  "artifacts": [
+    {
+      "name": "multiround-chain-experiment-report",
+      "artifact_id": 16126502379,
+      "zip_sha256": "31b6471d8c6718061e3bad9ecadb4511a4f325be5b0e0f8986f484701ec11267",
+      "report_schema": "strataloop.multiround-chain-experiment.v0.4"
+    },
+    {
+      "name": "meta-task-evidence-fanout-report",
+      "artifact_id": 16126891865,
+      "zip_sha256": "b9e854a7f00622b7da50fb4b2b9fbea613f99f7100788f133f1e8273119ccde2",
+      "report_schema": "strataloop.meta-task-evidence-fanout.v0.1"
+    }
+  ],
+  "multiround_chain": {
+    "parameters": {
+      "seeds": [
+        1201,
+        1301,
+        1409
+      ],
+      "repeats_per_seed": 3,
+      "variables": 32,
+      "target_count": 4,
+      "arms": [
+        "direct",
+        "persistent",
+        "portable_chain"
+      ]
+    },
+    "common_audit": true,
+    "all_direct_audits_passed": true,
+    "all_persistent_audits_passed": true,
+    "all_portable_chain_audits_passed": true,
+    "all_chain_runs_complete": true,
+    "all_compatible": {
+      "solver_calls_median": {
+        "direct": 5,
+        "persistent": 1,
+        "portable_chain": 1
+      },
+      "memory_hits_median": {
+        "direct": 0,
+        "persistent": 4,
+        "portable_chain": 4
+      },
+      "wall_time_ratio_median_ranges": {
+        "persistent_over_direct": [
+          0.7932584843965854,
+          0.7976540107347505
+        ],
+        "portable_chain_over_direct": [
+          1.0462582672733243,
+          1.0756488503849182
+        ],
+        "portable_chain_over_persistent": [
+          1.3261151140514842,
+          1.3552387581590017
+        ]
+      },
+      "transfer_diagnostics_median": {
+        "source_family_hits": 4,
+        "new_family_fallbacks": 0,
+        "learned_family_reuses": 0,
+        "false_memory_hits_on_new_family": 0,
+        "missed_learned_family_reuses": 0,
+        "unexpected_source_family_fallbacks": 0
+      }
+    },
+    "mixed_transfer": {
+      "solver_calls_median": {
+        "direct": 5,
+        "persistent": 2,
+        "portable_chain": 2
+      },
+      "memory_hits_median": {
+        "direct": 0,
+        "persistent": 3,
+        "portable_chain": 3
+      },
+      "wall_time_ratio_median_ranges": {
+        "persistent_over_direct": [
+          0.8534585001340734,
+          0.8939808984486621
+        ],
+        "portable_chain_over_direct": [
+          1.1334844130789181,
+          1.176572272036729
+        ],
+        "portable_chain_over_persistent": [
+          1.295626503054793,
+          1.3802158577150458
+        ]
+      },
+      "transfer_diagnostics_median": {
+        "source_family_hits": 2,
+        "new_family_fallbacks": 1,
+        "learned_family_reuses": 1,
+        "false_memory_hits_on_new_family": 0,
+        "missed_learned_family_reuses": 0,
+        "unexpected_source_family_fallbacks": 0
+      }
+    },
+    "interpretation": "Persistent in-process memory improves wall time on this small synthetic workload. Portable export/restore reduces solver calls but adds measurable end-to-end overhead. No generalization or RSI claim.",
+    "limits": [
+      "Synthetic related-task SAT cohorts with planted unique assignments",
+      "32 variables and four targets per stream",
+      "Not an external SATLIB or industrial benchmark",
+      "Hosted-runner wall time is workload- and environment-dependent"
+    ]
+  },
+  "cross_domain_fanout": {
+    "complete": true,
+    "same_framework_artifact_for_all_domains": true,
+    "framework_artifact_sha256": "7f07866fb11d5470b9a89024ff9d66a92eee4501d1138668366af2990e1a1f9c",
+    "independent_cohort_digests": true,
+    "distinct_grader_revisions": true,
+    "rsi_verified": false,
+    "branches": [
+      {
+        "domain": "sat",
+        "decision": "accept",
+        "cohort_sha256": "5e1f670241e85d760ed197dfc6486865048e42e0d998c3ada9149afe74745240",
+        "grader_sha256": "e1c1b6db1d0235054671c1dcbd82fd9f38a803012861964d5c7354a05325263a",
+        "scope": "SAT certificate correctness; not execution proof"
+      },
+      {
+        "domain": "graph-coloring",
+        "decision": "accept",
+        "cohort_sha256": "2509e6937b6621f4a1870a48cd914490af094ad752a27ed1ded883838711485a",
+        "grader_sha256": "3badf8dfb6efb7599f0159dd98146d23226855a29bf4b1dd74420e24c83120dd",
+        "completed": 4,
+        "invalid": 0,
+        "missing": 0,
+        "scope": "graph_certificate_replay_not_execution_proof"
+      },
+      {
+        "domain": "agent-action-evidence",
+        "decision": "accept",
+        "source_probe_id": "nluslot-public-dev-probe-002",
+        "cohort_sha256": "32bd53eaf7700c1d8d39f2589c41ec46b060e95c2fa8a30fbfcae7b121c9ba57",
+        "grader_sha256": "8fb7ee81e3b383d3b3564b8040b13e202db30a79f2f3975b8ec0e2fd7d9fb386",
+        "scope": "baseline_bytes_bound_reported_metrics_only",
+        "production_promoted": false
+      }
+    ],
+    "limits": [
+      "SAT and Graph branches verify certificates, not physical execution",
+      "Agent branch checks baseline-byte-bound reported metrics, not runtime replay",
+      "One shared contract artifact does not prove a learned cross-domain meta-optimizer"
+    ]
+  },
+  "decision": {
+    "status": "composition_contracts_validated",
+    "not_claimed": [
+      "broad cross-domain generalization",
+      "external SAT frontier improvement",
+      "recursive self-improvement",
+      "production promotion"
+    ],
+    "next_evidence": "Run predeclared external SAT and Graph holdouts, and add a true Agent action-trace replay with ordered preconditions, side effects and postconditions."
+  }
+}
