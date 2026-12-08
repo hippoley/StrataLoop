@@ -64,6 +64,7 @@ cross-domain evidence-consumption probe, not a learned meta-optimizer or proof
 of broad generalization.
 
 See [the fan-out protocol](docs/RSI-META-TASK-FANOUT.md).
+The observed 20/20 CI run, experiment medians, cohort/grader digests and artifact hashes are retained in [the adaptation evidence receipt](evidence/mini-frontier-lab-adaptation-ci-20261208.json).
 
 ```bash
 python -m unittest discover -s tests -p test_meta_task_fanout.py -v
