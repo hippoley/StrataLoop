@@ -20,8 +20,11 @@ for the next environment?
    kernel's normal certificate verification. Export a versioned state snapshot.
 2. **Target transfer** — instantiate a fresh kernel, restore the snapshot, and
    run related target tasks. Every imported witness is checked against the
-   complete target CNF before it can count as a memory hit. The target stage
-   fails closed if a task does not verify through the transferred memory.
+   complete target CNF before it can count as a memory hit. If it is incompatible,
+   the kernel falls through to the fixed solver portfolio; a valid solver result
+   may add a new witness to bounded memory for later tasks. The stage fails
+   closed only when neither a verified memory candidate nor a verified solver
+   result can complete the task.
 3. **Independent audit** — parse every pinned CNF again and check every
    certificate with a separate verifier implementation. Confirm that each
    target used the transferred witness and did not invoke a solver fallback.
@@ -60,22 +63,31 @@ Solver-call reduction is a work-count observation, not proof of lower end-to-end
 latency. The initial v0.1 comparison showed fewer solver calls but omitted the
 same independent audit from the direct arm; it was not a fair latency comparison.
 The v0.2 experiment added a persistent control and memory-first probe order, but
-still retained that audit asymmetry. Version v0.3 corrects the comparison: all
-three arms now run the same independent certificate audit and charge it to
-wall time. Only v0.3 timing results should be used for comparative conclusions.
+still retained that audit asymmetry. Version v0.3 corrected the comparison: all three arms ran the same independent
+certificate audit and charged it to wall time. Version v0.4 adds a mixed
+compatibility cohort to measure negative-transfer rejection and fallback
+recovery. Only v0.3/v0.4 timing results with matching audit scope should be
+used for comparative conclusions.
 
 ## Cohort design and limits
 
-The source task has a planted unique assignment encoded as unit clauses.
-Targets retain those unit constraints, permute clause order, and add redundant
-clauses satisfied by the same assignment. The hidden assignment is not included
-in the task payload or supplied to the solver.
+Two regimes are now evaluated:
 
-This is a **synthetic related-task positive control**. It establishes whether
-the state hand-off path functions when reuse should work. It does not establish:
+- **All-compatible positive control** — every target retains the source's unique
+  assignment while permuting clauses and adding redundant constraints.
+- **Mixed-transfer stress test** — the first target introduces a second unique
+  assignment. Its source-memory candidate must fail, the solver must recover,
+  and a later target from that second family should reuse the newly learned
+  witness. Evaluator-only compatibility labels are kept outside the environment
+  artifact and are used only for post-hoc diagnosis.
+
+The hidden assignments are not included in task payloads or supplied to the
+solver. These are **synthetic related-task controls**. They establish whether
+portable state hand-off, negative-transfer rejection and fallback learning work.
+They do not establish:
 - generalization to unrelated SAT instances;
 - performance on a difficult external SATLIB or industrial corpus;
-- robustness under concept drift or contradictory constraints;
+- robustness under broad concept drift or adversarially contradictory constraints;
 - a fair external frontier comparison;
 - recursive self-improvement.
 
