@@ -12,7 +12,7 @@ from .external_dimacs import parse,solve,verify,MAX_BYTES
 from .sat_knowledge import SatKnowledge
 from .sat_knowledge_lifetime import encode
 
-MODES=("native","digest","lru")
+MODES=("native","digest","lru","cost")
 CAPACITY=3
 
 def traces():
@@ -55,7 +55,7 @@ def experiment(raw,sha,miss_raw,miss_sha,solver=solve):
                             raise ValueError("invalid certificate")
                     elif result["status"] not in ("UNRESOLVED","UNSAT_UNVERIFIED") or result["witness"] is not None:
                         raise ValueError("invalid solver response")
-                    records[mode].append({"task":k,"status":result["status"],"route":result.get("route","native"),"wall_ns":wall,"witness":result["witness"]})
+                    records[mode].append({"task":k,"status":result["status"],"route":result.get("route","native"),"wall_ns":wall,"solver_ns":result.get("solver_ns",wall if mode=="native" else 0),"lookup_ns":result.get("lookup_ns",0),"save_ns":result.get("save_ns",0),"witness":result["witness"]})
             totals={}
             for mode in MODES:
                 r=records[mode]
@@ -63,12 +63,17 @@ def experiment(raw,sha,miss_raw,miss_sha,solver=solve):
                               "setup_ns":setup[mode],
                               "verified":sum(x["status"]=="SAT_VERIFIED" for x in r),
                               "native_calls":sum(x["route"]=="native" for x in r),
-                              "hits":sum(x["route"] in ("exact","structural") for x in r)}
+                              "hits":sum(x["route"] in ("exact","structural") for x in r),
+                              "solver_ns":sum(x["solver_ns"] for x in r),
+                              "lookup_ns":sum(x["lookup_ns"] for x in r),
+                              "save_ns":sum(x["save_ns"] for x in r),
+                              "hits_by_task":{str(k):sum(x["task"]==k and x["route"]!="native" for x in r) for k in range(len(tasks))}}
             complete=all(t["verified"]==len(trace) for t in totals.values())
             rows.append({"regime":name,"trace":trace,"records":records,"totals":totals,
                          "complete":complete,
-                         "lru_saving_vs_digest_ns":totals["digest"]["wall_ns"]-totals["lru"]["wall_ns"] if complete else None})
-    return {"schema":"strataloop.sat-eviction-economics.v1","rows":rows,
+                         "lru_saving_vs_digest_ns":totals["digest"]["wall_ns"]-totals["lru"]["wall_ns"] if complete else None,
+                         "cost_saving_vs_digest_ns":totals["digest"]["wall_ns"]-totals["cost"]["wall_ns"] if complete else None})
+    return {"schema":"strataloop.sat-eviction-economics.v2","rows":rows,
             "tasks":tasks,"capacity":CAPACITY,
             "scope":"synthetic demand over two pinned external SAT formulas and three trivial formulas; same process; setup included",
             "selection_authorized":False,"rsi_verified":False}

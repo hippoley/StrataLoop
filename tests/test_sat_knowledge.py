@@ -288,3 +288,27 @@ class SatKnowledgeTests(unittest.TestCase):
         for kwargs in ({"capacity":0},{"capacity":True},{"eviction":"unknown"}):
             with self.assertRaises(ValueError):
                 SatKnowledge(self.path,**kwargs)
+
+
+    def test_cost_admission_can_reject_new_cheap_entry(self):
+        def native(task,conflicts):
+            return {"status":"SAT_VERIFIED","witness":[1]*task["n"]}
+        s=SatKnowledge(self.path,native,eviction="cost",capacity=1)
+        # Set a controlled historical cost to isolate the admission rule.
+        a=raw([[1]],2)
+        b=raw([[1]],3)
+        first=run(s,a)
+        with s.store.transaction() as db:
+            db.execute("UPDATE sat_archive SET acquisition_ns=? WHERE identity=?",(10**12,first["formula_sha256"]))
+        r=run(s,b)
+        self.assertEqual(r["route"],"native")
+        self.assertFalse(r["saved"])
+        self.assertEqual(run(s,a)["route"],"exact")
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sat_archive").fetchone()[0],1)
+
+    def test_cost_policy_records_measured_acquisition(self):
+        s=SatKnowledge(self.path,self.native,eviction="cost",capacity=2)
+        result=run(s,self.a)
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT acquisition_ns FROM sat_archive").fetchone()[0],min(result["solver_ns"],10**12))

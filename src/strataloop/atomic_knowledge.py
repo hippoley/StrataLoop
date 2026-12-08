@@ -52,6 +52,8 @@ class KnowledgeStore:
             db.execute("CREATE TABLE IF NOT EXISTS sat_archive_clock (id INTEGER PRIMARY KEY CHECK(id=1), tick INTEGER NOT NULL)")
             db.execute("INSERT OR IGNORE INTO sat_archive_clock VALUES(1,0)")
             db.execute("CREATE INDEX IF NOT EXISTS sat_archive_recency ON sat_archive(last_used,identity)")
+            if "acquisition_ns" not in columns:
+                db.execute("ALTER TABLE sat_archive ADD COLUMN acquisition_ns INTEGER NOT NULL DEFAULT 0")
 
     def set_context(self, *, n, base, assumptions):
         validate_formula(n, base)

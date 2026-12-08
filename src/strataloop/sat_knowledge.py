@@ -18,7 +18,7 @@ MAX_CANDIDATES=8
 
 class SatKnowledge:
     def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES):
-        if eviction not in ("digest","lru") or type(capacity) is not int or not 1<=capacity<=MAX_ENTRIES:
+        if eviction not in ("digest","lru","cost") or type(capacity) is not int or not 1<=capacity<=MAX_ENTRIES:
             raise ValueError("archive policy")
         self.eviction=eviction
         self.capacity=capacity
@@ -141,7 +141,7 @@ class SatKnowledge:
                                         (key,identity)).fetchone()
                         if live is None or live[0]!=payload:
                             continue
-                        if self.eviction=="lru":
+                        if self.eviction in ("lru","cost"):
                             self._touch(db,key)
                         witness,route=candidate,kind
                     break
@@ -179,7 +179,15 @@ class SatKnowledge:
                     saved=cur.rowcount==1
                     if saved:
                         db.execute("DELETE FROM sat_archive_quarantine WHERE identity=?",(identity,))
-                        if self.eviction=="lru":
+                        if self.eviction=="cost":
+                            # Measured acquisition cost is only a proxy for
+                            # future savings, not a verified counterfactual.
+                            # Allow rejecting the new item itself.
+                            db.execute("UPDATE sat_archive SET acquisition_ns=? WHERE identity=?",(min(solver_ns,10**12),identity))
+                            self._touch(db,identity)
+                            db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive ORDER BY acquisition_ns,last_used,identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(self.capacity,))
+                            saved=db.execute("SELECT 1 FROM sat_archive WHERE identity=?",(identity,)).fetchone() is not None
+                        elif self.eviction=="lru":
                             self._touch(db,identity)
                             db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY last_used,identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,self.capacity))
                         else:
