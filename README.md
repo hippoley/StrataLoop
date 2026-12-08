@@ -21,6 +21,28 @@ These are related research tracks, not yet a unified production runtime.
 | Improvement economics | Paired baselines, acquisition costs, completion and regression diagnostics | Independent reproduction and lifecycle net gains |
 | Research composition | Typed chain hand-offs, parent-digest lineage, frontier-normalized stage scores and independent fan-out contracts | Real multi-stage agent runs, sealed external graders and cross-domain generalization |
 
+### MultiRoundKernel: portable three-stage hand-off
+
+The bounded SAT kernel now exports and restores a versioned, JSON-safe memory
+snapshot. Imported witnesses remain untrusted candidates: the kernel verifies
+each one against the complete target CNF before reuse.
+
+A three-stage experiment connects the existing kernel to the environment-chain
+contract: source discovery, state hand-off to related target tasks, and a separate
+certificate audit. CI runs the experiment and archives its raw report.
+
+The current workload is a synthetic related-task positive control with a shared
+unique witness. It tests whether the portable hand-off works; it is not evidence
+of external generalization, a harder SAT frontier, or RSI.
+
+See [the experiment protocol](docs/RSI-MULTIROUND-CHAIN-EXPERIMENT.md).
+
+```bash
+python -m unittest discover -s tests -p test_multiround_kernel.py -v
+python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
+python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4
+```
+
 ### Mini-Frontier-Lab-inspired environment composition
 
 StrataLoop now has a low-cost contract for composing research environments:
