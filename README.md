@@ -19,6 +19,26 @@ These are related research tracks, not yet a unified production runtime.
 | Agent learning control | Failure triage, layer routing, replay and promotion gates | Production trajectories and provider-backed learning |
 | Computational knowledge | SAT/graph witnesses, exact verification, bounded structural mapping and solver fallback | Persistent retrieval, mixed-family generalization |
 | Improvement economics | Paired baselines, acquisition costs, completion and regression diagnostics | Independent reproduction and lifecycle net gains |
+| Research composition | Typed chain hand-offs, parent-digest lineage, frontier-normalized stage scores and independent fan-out contracts | Real multi-stage agent runs, sealed external graders and cross-domain generalization |
+
+### Mini-Frontier-Lab-inspired environment composition
+
+StrataLoop now has a low-cost contract for composing research environments:
+an immutable, digest-linked artifact from one stage becomes the next stage's
+input, and one framework artifact can be evaluated across independent domains.
+The contract pins each stage's cohort, evaluator, grader digest, environment
+revision, baseline/frontier and resource budget. It fails closed on invalid
+handoffs, missing deliverables and budget overruns.
+
+This is an adaptation of the composition idea, not a reproduction of the
+8-GPU benchmark and not evidence of RSI. The next experiment must add a
+disjoint final audit, real multi-stage agents and independent domain results.
+
+See [the adaptation note](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) and run:
+
+```bash
+python -m unittest discover -s tests -p test_environment_chain.py -v
+```
 
 ### Persistent SAT knowledge prototype
 
@@ -73,7 +93,7 @@ transfer of historical timing or policy claims.
 
 ## Research status (development PR #1)
 
-See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
+See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. See the [Mini-Frontier-Lab adaptation](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) for the new chain-of-environments and meta-task fan-out contract. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
 
 ## Scoped witness transfer (US-12G)
 
