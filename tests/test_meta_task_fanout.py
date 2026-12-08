@@ -4,8 +4,12 @@ from strataloop.meta_task_fanout import run_meta_task_fanout
 
 
 class MetaTaskFanoutTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.result = run_meta_task_fanout()
+
     def test_same_contract_fans_out_to_three_independent_domains(self):
-        result = run_meta_task_fanout()
+        result = self.result
 
         self.assertTrue(result["complete"])
         self.assertTrue(result["same_framework_artifact_for_all_domains"])
@@ -28,14 +32,14 @@ class MetaTaskFanoutTests(unittest.TestCase):
             )
 
     def test_sat_and_graph_are_certificate_replay_not_execution_proof(self):
-        result = run_meta_task_fanout()
+        result = self.result
         branches = {item["domain"]: item["result"] for item in result["branches"]}
         self.assertIn("not execution proof", branches["sat"]["scope"])
         self.assertEqual(branches["graph-coloring"]["decision"], "accept")
         self.assertIn("not_execution_proof", branches["graph-coloring"]["scope"])
 
     def test_agent_branch_uses_real_pinned_probe_and_metrics_only_scope(self):
-        result = run_meta_task_fanout()
+        result = self.result
         agent = next(
             item["result"]
             for item in result["branches"]
