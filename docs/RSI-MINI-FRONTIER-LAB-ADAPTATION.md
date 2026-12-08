@@ -27,7 +27,7 @@ those existing mechanisms.
 | MFL mechanism | StrataLoop adaptation | Guardrail |
 | --- | --- | --- |
 | Initial state + goal + constraints + grader | EnvironmentSpec pins input/output schemas, cohort, evaluator, grader digest, environment revision, metric baseline/frontier and budget | no unpinned evaluator or cohort |
-| Chain-of-environments | EnvironmentArtifact is an immutable JSON hand-off with SHA-256 and parent digest; run_chain passes the exact artifact to the next stage | fail closed on schema, digest, deliverable or budget failure |
+| Chain-of-environments | EnvironmentArtifact is an immutable JSON hand-off with an envelope SHA-256 (metadata + payload) and parent digest; run_chain passes the exact artifact to the next stage | fail closed on schema, digest, deliverable or budget failure |
 | Full-loop final evaluation | Each stage emits a frontier-normalized score; a chain only completes when every stage produces a valid artifact | a stage score is not a final-system score |
 | Meta-task tree | run_fanout sends one framework artifact to distinct domains with distinct cohort digests | same framework bytes; independent leaf cohorts |
 | Agent behavior analysis | summarize_result_transitions measures tune vs pivot after results | descriptive metric only; no automatic pivot policy |
