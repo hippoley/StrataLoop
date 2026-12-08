@@ -106,6 +106,9 @@ class EnvironmentChainTests(unittest.TestCase):
         self.assertTrue(result.complete)
         self.assertEqual(len(result.stages), 3)
         self.assertEqual(result.total_cost_ns, 60)
+        self.assertEqual(result.stages[0].output_payload_bytes, len(b'{"normal_form":"f0"}'))
+        self.assertGreater(result.stages[1].output_payload_bytes, 0)
+        self.assertGreater(result.stages[2].output_payload_bytes, 0)
         self.assertEqual(
             result.stages[0].output_artifact_sha256,
             result.stages[1].input_artifact_sha256,

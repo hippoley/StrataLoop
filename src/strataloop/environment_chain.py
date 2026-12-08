@@ -257,6 +257,7 @@ class StageReceipt:
     evaluator_revision: str
     grader_sha256: str
     reason: str | None = None
+    output_payload_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -327,6 +328,7 @@ def run_chain(
         total_cost_ns += result.cost_ns
 
         metric: float | None = None
+        output_payload_bytes = 0
         if (
             result.metric_value is not None
             and not isinstance(result.metric_value, bool)
@@ -387,6 +389,7 @@ def run_chain(
                     else metric <= spec.frontier
                 )
                 output_digest = next_artifact.artifact_sha256
+                output_payload_bytes = len(next_artifact.payload_json.encode("utf-8"))
 
         receipts.append(
             StageReceipt(
@@ -404,6 +407,7 @@ def run_chain(
                 evaluator_revision=spec.evaluator_revision,
                 grader_sha256=spec.grader_sha256,
                 reason=reason,
+                output_payload_bytes=output_payload_bytes,
             )
         )
         if status is not StageStatus.COMPLETED:

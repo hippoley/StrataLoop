@@ -73,6 +73,13 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
             chain["stages"][2]["input_artifact_sha256"],
         )
         self.assertFalse(chain["rsi_verified"])
+        compact = result["compact_chain"]
+        self.assertTrue(compact["complete"])
+        self.assertTrue(compact["audit_passed"])
+        self.assertEqual(compact["solver_calls"], chain["solver_calls"])
+        self.assertEqual(compact["memory_hits"], chain["memory_hits"])
+        self.assertEqual(compact["handoff_mode"], "content_addressed")
+        self.assertLess(compact["handoff_payload_bytes"], chain["handoff_payload_bytes"])
 
     def test_tampered_target_digest_stops_before_audit(self):
         task_stream = build_task_stream(seed=1301, target_count=2, variables=8)
@@ -163,6 +170,19 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         diagnostics = chain["transfer_diagnostics"]
         self.assertEqual(diagnostics["unrelated_family_fallbacks"], 4)
         self.assertEqual(diagnostics["false_memory_hits_on_unrelated_family"], 0)
+
+    def test_content_addressed_handoff_rejects_tampered_task_digest(self):
+        task_stream = build_task_stream(seed=1801, target_count=3, variables=12)
+        task_stream["targets"][0]["sha256"] = "0" * 64
+        result = run_chain_trial(
+            task_stream,
+            solver=unit_clause_solver,
+            handoff_mode="content_addressed",
+        )
+        self.assertFalse(result["complete"])
+        self.assertFalse(result["audit_passed"])
+        self.assertEqual(len(result["stages"]), 2)
+        self.assertEqual(result["stages"][1]["status"], "invalid_deliverable")
 
     def test_evaluation_labels_are_not_in_environment_input_artifact(self):
         stream = build_task_stream(

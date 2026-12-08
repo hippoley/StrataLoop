@@ -227,12 +227,27 @@ def _result_summary(result: dict[str, object]) -> dict[str, object]:
 def run_chain_trial(
     task_stream: dict[str, object],
     solver: Callable | None = None,
+    handoff_mode: str = "embedded",
 ) -> dict[str, object]:
-    """Run source discovery -> portable state hand-off -> independent audit."""
+    """Run source discovery -> portable state hand-off -> independent audit.
+
+    embedded carries immutable task bytes in each hand-off. content_addressed
+    carries only pinned task references and resolves them from the immutable
+    input manifest, avoiding repeated payload duplication.
+    """
+    if handoff_mode not in ("embedded", "content_addressed"):
+        raise ValueError("handoff_mode must be embedded or content_addressed")
     source = task_stream["source"]
     targets = task_stream["targets"]
     if not isinstance(source, dict) or not isinstance(targets, list) or not targets:
         raise ValueError("invalid task stream")
+    source_ref = {"id": source["id"], "sha256": source["sha256"]}
+    target_refs = [{"id": item["id"], "sha256": item["sha256"]} for item in targets]
+
+    def resolve_manifest(payload: dict[str, object]):
+        if payload.get("source_ref") != source_ref or payload.get("target_refs") != target_refs:
+            raise ValueError("content-addressed task manifest reference mismatch")
+        return source, targets
 
     source_cohort = digest([source["sha256"]])
     target_cohort = digest([item["sha256"] for item in targets])
@@ -321,17 +336,25 @@ def run_chain_trial(
                     failure_reason="source task did not produce a verified SAT witness",
                 )
             output = {
-                "source": task,
-                "targets": payload["targets"],
                 "source_result": _result_summary(result),
                 "kernel_state": source_kernel.export_state(),
                 "task_stream_schema": payload["schema"],
             }
+            if handoff_mode == "embedded":
+                output["source"] = task
+                output["targets"] = payload["targets"]
+            else:
+                output["source_ref"] = source_ref
+                output["target_refs"] = target_refs
             return StageExecution(output, 1.0, perf_counter_ns() - stage_started)
 
         if spec.environment_id == "sat-target-transfer":
             stage_started = perf_counter_ns()
-            source_task = payload["source"]
+            if handoff_mode == "embedded":
+                source_task = payload["source"]
+                target_tasks = payload["targets"]
+            else:
+                source_task, target_tasks = resolve_manifest(payload)
             source_result = payload["source_result"]
             source_parsed = parse(source_task["raw_cnf"].encode("ascii"), source_task["sha256"])
             state = payload["kernel_state"]
@@ -356,7 +379,7 @@ def run_chain_trial(
                 )
             transfer_kernel.import_state(state)
             rows = []
-            for target in payload["targets"]:
+            for target in target_tasks:
                 result = transfer_kernel.run(
                     target["raw_cnf"].encode("ascii"),
                     target["sha256"],
@@ -378,13 +401,11 @@ def run_chain_trial(
                 for row in rows
             )
             success = (
-                len(rows) == len(payload["targets"])
+                len(rows) == len(target_tasks)
                 and all(row["status"] == "SAT_VERIFIED" for row in rows)
                 and routes_valid
             )
             output = {
-                "source": source_task,
-                "targets": payload["targets"],
                 "source_result": source_result,
                 "target_results": rows,
                 "kernel_state": transfer_kernel.export_state(),
@@ -396,6 +417,12 @@ def run_chain_trial(
                     "generation": transfer_kernel.generation,
                 },
             }
+            if handoff_mode == "embedded":
+                output["source"] = source_task
+                output["targets"] = target_tasks
+            else:
+                output["source_ref"] = source_ref
+                output["target_refs"] = target_refs
             details["target_results"] = rows
             return StageExecution(
                 output,
@@ -406,8 +433,11 @@ def run_chain_trial(
             )
 
         if spec.environment_id == "sat-independent-audit":
-            source_task = payload["source"]
-            targets = payload["targets"]
+            if handoff_mode == "embedded":
+                source_task = payload["source"]
+                audit_targets = payload["targets"]
+            else:
+                source_task, audit_targets = resolve_manifest(payload)
             source_result = payload["source_result"]
             target_results = payload["target_results"]
             started = perf_counter_ns()
@@ -417,7 +447,7 @@ def run_chain_trial(
                 and _independent_witness_check(source_parsed, source_result["witness"])
             )
             target_checks = []
-            for target, result in zip(targets, target_results, strict=True):
+            for target, result in zip(audit_targets, target_results, strict=True):
                 parsed = parse(target["raw_cnf"].encode("ascii"), target["sha256"])
                 valid = _independent_witness_check(parsed, result["witness"])
                 memory_hit = result["memory_hits"] > 0
@@ -438,7 +468,7 @@ def run_chain_trial(
                 })
             all_valid = (
                 source_valid
-                and len(target_checks) == len(targets)
+                and len(target_checks) == len(audit_targets)
                 and all(item["verified"] for item in target_checks)
                 and all(item["route_valid"] for item in target_checks)
             )
@@ -448,14 +478,14 @@ def run_chain_trial(
                 "source_verified": source_valid,
                 "target_checks": target_checks,
                 "verified_count": sum(item["verified"] for item in target_checks) + int(source_valid),
-                "task_count": len(targets) + 1,
+                "task_count": len(audit_targets) + 1,
                 "all_memory_hits": all(item["memory_hit"] for item in target_checks),
                 "fallback_count": sum(item["solver_calls"] > 0 for item in target_checks),
                 "all_transfer_routes_accounted": all(item["route_valid"] for item in target_checks),
                 "no_target_solver_calls": all(item["solver_calls"] == 0 for item in target_checks),
                 "passed": all_valid,
                 "grader_sha256": audit_revision,
-                "scope": "independent certificate verifier plus transfer/fallback route audit on the same synthetic related-task cohort",
+                "scope": "independent certificate verifier plus transfer/fallback route audit on the pinned synthetic task manifest",
             }
             details["audit"] = audit
             return StageExecution(
@@ -558,8 +588,10 @@ def run_chain_trial(
 
     return {
         "complete": receipt.complete,
+        "handoff_mode": handoff_mode,
         "total_cost_ns": receipt.total_cost_ns,
         "wall_ns": wall_ns,
+        "handoff_payload_bytes": sum(stage.output_payload_bytes for stage in receipt.stages),
         "final_artifact_sha256": receipt.final_artifact_sha256,
         "solver_calls": (
             int(details.get("source_result", {}).get("solver_calls", 0))
@@ -586,6 +618,7 @@ def run_chain_trial(
                 "evaluator_revision": stage.evaluator_revision,
                 "grader_sha256": stage.grader_sha256,
                 "reason": stage.reason,
+                "output_payload_bytes": stage.output_payload_bytes,
             }
             for stage in receipt.stages
         ],
@@ -689,49 +722,59 @@ def run_trial(
     target_count: int = 4,
     variables: int = 32,
     solver: Callable | None = None,
-    mode_order: tuple[str, ...] = ("direct", "persistent", "chain"),
+    mode_order: tuple[str, ...] = ("direct", "persistent", "chain", "compact_chain"),
     regime: str = "all_compatible",
 ) -> dict[str, object]:
     task_stream = build_task_stream(seed, target_count, variables, regime)
-    if len(mode_order) != 3 or set(mode_order) != {"direct", "persistent", "chain"}:
-        raise ValueError("mode_order must contain direct, persistent and chain exactly once")
+    expected_modes = {"direct", "persistent", "chain", "compact_chain"}
+    if len(mode_order) != 4 or set(mode_order) != expected_modes:
+        raise ValueError("mode_order must contain direct, persistent, chain and compact_chain exactly once")
     results = {}
     for mode in mode_order:
         if mode == "direct":
             results[mode] = run_direct_control(task_stream, solver)
         elif mode == "persistent":
             results[mode] = run_persistent_control(task_stream, solver)
+        elif mode == "chain":
+            results[mode] = run_chain_trial(task_stream, solver, handoff_mode="embedded")
         else:
-            results[mode] = run_chain_trial(task_stream, solver)
+            results[mode] = run_chain_trial(task_stream, solver, handoff_mode="content_addressed")
 
     direct = results["direct"]
     persistent = results["persistent"]
     chain = results["chain"]
+    compact_chain = results["compact_chain"]
     return {
         "seed": seed,
         "task_stream": task_stream,
         "direct": direct,
         "persistent": persistent,
         "chain": chain,
+        "compact_chain": compact_chain,
         "comparison": {
             "solver_calls": {
                 "direct": direct["solver_calls"],
                 "persistent": persistent["solver_calls"],
                 "portable_chain": chain["solver_calls"],
+                "compact_chain": compact_chain["solver_calls"],
             },
             "wall_ns": {
                 "direct": direct["wall_ns"],
                 "persistent": persistent["wall_ns"],
                 "portable_chain": chain["wall_ns"],
+                "compact_chain": compact_chain["wall_ns"],
             },
             "memory_hits": {
                 "direct": direct["memory_hits"],
                 "persistent": persistent["memory_hits"],
                 "portable_chain": chain["memory_hits"],
+                "compact_chain": compact_chain["memory_hits"],
             },
             "chain_complete": chain["complete"],
             "persistent_audit_passed": persistent["audit_passed"],
             "portable_audit_passed": chain["audit_passed"],
+            "compact_chain_complete": compact_chain["complete"],
+            "compact_chain_audit_passed": compact_chain["audit_passed"],
         },
     }
 
@@ -744,7 +787,7 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
         for regime in ("all_compatible", "mixed_transfer", "unrelated_transfer"):
             trials = []
             for repeat in range(repeats):
-                base_order = ("direct", "persistent", "chain")
+                base_order = ("direct", "persistent", "chain", "compact_chain")
                 offset = repeat % len(base_order)
                 order = base_order[offset:] + base_order[:offset]
                 trials.append(
@@ -763,9 +806,11 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
             direct_wall = values("direct", "wall_ns")
             persistent_wall = values("persistent", "wall_ns")
             chain_wall = values("chain", "wall_ns")
+            compact_wall = values("compact_chain", "wall_ns")
             direct_calls = values("direct", "solver_calls")
             persistent_calls = values("persistent", "solver_calls")
             chain_calls = values("chain", "solver_calls")
+            compact_calls = values("compact_chain", "solver_calls")
             transfer_keys = (
                 "source_family_hits",
                 "new_family_fallbacks",
@@ -784,11 +829,16 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                     "direct_solver_calls_median": median(direct_calls),
                     "persistent_solver_calls_median": median(persistent_calls),
                     "portable_chain_solver_calls_median": median(chain_calls),
+                    "compact_chain_solver_calls_median": median(compact_calls),
                     "persistent_memory_hits_median": median(values("persistent", "memory_hits")),
                     "portable_chain_memory_hits_median": median(values("chain", "memory_hits")),
+                    "compact_chain_memory_hits_median": median(values("compact_chain", "memory_hits")),
                     "direct_wall_ns_median": median(direct_wall),
                     "persistent_wall_ns_median": median(persistent_wall),
                     "portable_chain_wall_ns_median": median(chain_wall),
+                    "compact_chain_wall_ns_median": median(compact_wall),
+                    "portable_chain_handoff_payload_bytes_median": median(values("chain", "handoff_payload_bytes")),
+                    "compact_chain_handoff_payload_bytes_median": median(values("compact_chain", "handoff_payload_bytes")),
                     "persistent_over_direct_wall_ratio_median": median(
                         [reuse / direct for direct, reuse in zip(direct_wall, persistent_wall, strict=True) if direct]
                     ),
@@ -797,6 +847,15 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                     ),
                     "portable_chain_over_persistent_wall_ratio_median": median(
                         [chain / reuse for reuse, chain in zip(persistent_wall, chain_wall, strict=True) if reuse]
+                    ),
+                    "compact_chain_over_direct_wall_ratio_median": median(
+                        [compact / direct for direct, compact in zip(direct_wall, compact_wall, strict=True) if direct]
+                    ),
+                    "compact_chain_over_persistent_wall_ratio_median": median(
+                        [compact / reuse for reuse, compact in zip(persistent_wall, compact_wall, strict=True) if reuse]
+                    ),
+                    "compact_chain_over_embedded_wall_ratio_median": median(
+                        [compact / embedded for embedded, compact in zip(chain_wall, compact_wall, strict=True) if embedded]
                     ),
                     "transfer_diagnostics_median": {
                         key: median([
@@ -809,17 +868,19 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                     "all_persistent_audits_passed": all(trial["persistent"]["audit_passed"] for trial in trials),
                     "all_chain_runs_complete": all(trial["chain"]["complete"] for trial in trials),
                     "all_portable_chain_audits_passed": all(trial["chain"]["audit_passed"] for trial in trials),
+                    "all_compact_chain_runs_complete": all(trial["compact_chain"]["complete"] for trial in trials),
+                    "all_compact_chain_audits_passed": all(trial["compact_chain"]["audit_passed"] for trial in trials),
                 },
             }
     return {
-        "schema": "strataloop.multiround-chain-experiment.v0.5",
+        "schema": "strataloop.multiround-chain-experiment.v0.6",
         "parameters": {
             "repeats": repeats,
             "target_count": target_count,
             "variables": variables,
             "solver_budget_units_per_task": SOLVER_BUDGET,
             "conflict_budget": CONFLICT_BUDGET,
-            "arms": ["direct", "persistent", "portable_chain"],
+            "arms": ["direct", "persistent", "portable_chain_embedded", "portable_chain_content_addressed"],
             "regimes": ["all_compatible", "mixed_transfer", "unrelated_transfer"],
         },
         "groups": groups,
