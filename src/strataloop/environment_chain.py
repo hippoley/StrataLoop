@@ -102,6 +102,25 @@ class EnvironmentArtifact:
         """Return a fresh copy so an environment cannot mutate the hand-off."""
         return json.loads(self.payload_json)
 
+    @property
+    def artifact_sha256(self) -> str:
+        """Digest the complete envelope, not just payload bytes."""
+        envelope = json.dumps(
+            {
+                "artifact_id": self.artifact_id,
+                "kind": self.kind,
+                "schema_version": self.schema_version,
+                "producer_environment": self.producer_environment,
+                "payload_sha256": self.payload_sha256,
+                "parent_sha256": self.parent_sha256,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        return _sha256_text(envelope)
+
     @classmethod
     def create(
         cls,
@@ -348,7 +367,7 @@ def run_chain(
                     schema_version=spec.output_schema_version,
                     producer_environment=spec.environment_id,
                     payload=result.output_payload,
-                    parent_sha256=current.payload_sha256,
+                    parent_sha256=current.artifact_sha256,
                 )
             except (TypeError, ValueError) as exc:
                 status = StageStatus.INVALID_OUTPUT
@@ -367,13 +386,13 @@ def run_chain(
                     if spec.direction is MetricDirection.HIGHER_IS_BETTER
                     else metric <= spec.frontier
                 )
-                output_digest = next_artifact.payload_sha256
+                output_digest = next_artifact.artifact_sha256
 
         receipts.append(
             StageReceipt(
                 environment_id=spec.environment_id,
                 domain=spec.domain,
-                input_artifact_sha256=current.payload_sha256,
+                input_artifact_sha256=current.artifact_sha256,
                 output_artifact_sha256=output_digest,
                 metric_name=spec.metric_name,
                 metric_value=metric,
@@ -399,7 +418,7 @@ def run_chain(
         stages=tuple(receipts),
         complete=complete,
         total_cost_ns=total_cost_ns,
-        final_artifact_sha256=current.payload_sha256,
+        final_artifact_sha256=current.artifact_sha256,
     )
 
 
@@ -441,7 +460,7 @@ def run_fanout(
     )
     return FanoutReceipt(
         fanout_id=fanout_id,
-        framework_artifact_sha256=framework_artifact.payload_sha256,
+        framework_artifact_sha256=framework_artifact.artifact_sha256,
         branches=branches,
         complete=all(branch.complete for branch in branches),
     )
