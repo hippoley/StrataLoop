@@ -54,8 +54,8 @@ class MultiRoundTests(unittest.TestCase):
         self.assertEqual(r["remaining"],0)
 
     def test_export_import_state_revalidates_candidates_on_target(self):
-        source = cnf("p cnf 2 2\\n1 0\\n-2 0\\n")
-        target = cnf("p cnf 2 3\\n-2 0\\n1 0\\n1 -2 0\\n")
+        source = cnf("p cnf 2 2\n1 0\n-2 0\n")
+        target = cnf("p cnf 2 3\n-2 0\n1 0\n1 -2 0\n")
 
         def native(task, conflicts, solver_name):
             return {"status": "SAT_VERIFIED", "witness": [1, 0]}
@@ -102,7 +102,7 @@ class MultiRoundTests(unittest.TestCase):
                     kernel.import_state(candidate)
 
     def test_imported_invalid_candidate_is_checked_before_reuse(self):
-        raw, sha = cnf("p cnf 2 2\\n1 0\\n-2 0\\n")
+        raw, sha = cnf("p cnf 2 2\n1 0\n-2 0\n")
         state = {
             "schema": "strataloop.multiround-state.v1",
             "capacity": 2,
