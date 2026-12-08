@@ -138,6 +138,32 @@ class MultiRoundChainExperimentTests(unittest.TestCase):
         self.assertFalse(chain["rsi_verified"])
 
 
+    def test_unrelated_transfer_is_a_negative_control_with_safe_fallback(self):
+        result = run_trial(
+            seed=1701,
+            target_count=4,
+            variables=12,
+            solver=unit_clause_solver,
+            regime="unrelated_transfer",
+        )
+        chain = result["chain"]
+        self.assertTrue(chain["complete"])
+        self.assertTrue(chain["audit_passed"])
+        self.assertTrue(result["direct"]["audit_passed"])
+        self.assertTrue(result["persistent"]["audit_passed"])
+        self.assertEqual(chain["memory_hits"], 0)
+        self.assertEqual(chain["solver_calls"], 5)
+        self.assertEqual(result["direct"]["solver_calls"], 5)
+        self.assertEqual(result["persistent"]["solver_calls"], 5)
+        self.assertEqual(chain["stages"][1]["metric_value"], 0.0)
+        self.assertEqual(
+            [item["expected"] for item in chain["expected_transfer"]],
+            ["unrelated_family_fallback"] * 4,
+        )
+        diagnostics = chain["transfer_diagnostics"]
+        self.assertEqual(diagnostics["unrelated_family_fallbacks"], 4)
+        self.assertEqual(diagnostics["false_memory_hits_on_unrelated_family"], 0)
+
     def test_evaluation_labels_are_not_in_environment_input_artifact(self):
         stream = build_task_stream(
             seed=1601,
