@@ -490,36 +490,99 @@ def run_direct_control(
     }
 
 
+def run_persistent_control(
+    task_stream: dict[str, object],
+    solver: Callable | None = None,
+) -> dict[str, object]:
+    """Use one in-process kernel, then run the same independent certificate audit."""
+    tasks = [task_stream["source"], *task_stream["targets"]]
+    kernel = _new_kernel(solver)
+    rows = []
+    started = perf_counter_ns()
+    for task in tasks:
+        result = kernel.run(
+            task["raw_cnf"].encode("ascii"),
+            task["sha256"],
+            budget=SOLVER_BUDGET,
+            conflicts=CONFLICT_BUDGET,
+        )
+        rows.append({
+            "id": task["id"],
+            "sha256": task["sha256"],
+            **_result_summary(result),
+        })
+
+    audit_started = perf_counter_ns()
+    checks = []
+    for task, row in zip(tasks, rows, strict=True):
+        parsed = parse(task["raw_cnf"].encode("ascii"), task["sha256"])
+        checks.append({
+            "id": task["id"],
+            "verified": _independent_witness_check(parsed, row["witness"]),
+        })
+    audit_ns = perf_counter_ns() - audit_started
+    wall_ns = perf_counter_ns() - started
+    return {
+        "wall_ns": wall_ns,
+        "audit_ns": audit_ns,
+        "solver_calls": sum(row["solver_calls"] for row in rows),
+        "memory_hits": sum(row["memory_hits"] for row in rows),
+        "verified": sum(item["verified"] for item in checks),
+        "task_count": len(tasks),
+        "audit_passed": all(item["verified"] for item in checks),
+        "rows": rows,
+        "audit": checks,
+        "scope": "same-process persistent state; no artifact export or restore",
+    }
+
+
 def run_trial(
     seed: int,
     target_count: int = 4,
     variables: int = 32,
     solver: Callable | None = None,
-    chain_first: bool = False,
+    mode_order: tuple[str, ...] = ("direct", "persistent", "chain"),
 ) -> dict[str, object]:
     task_stream = build_task_stream(seed, target_count, variables)
-    if chain_first:
-        chain = run_chain_trial(task_stream, solver)
-        direct = run_direct_control(task_stream, solver)
-    else:
-        direct = run_direct_control(task_stream, solver)
-        chain = run_chain_trial(task_stream, solver)
+    if len(mode_order) != 3 or set(mode_order) != {"direct", "persistent", "chain"}:
+        raise ValueError("mode_order must contain direct, persistent and chain exactly once")
+    results = {}
+    for mode in mode_order:
+        if mode == "direct":
+            results[mode] = run_direct_control(task_stream, solver)
+        elif mode == "persistent":
+            results[mode] = run_persistent_control(task_stream, solver)
+        else:
+            results[mode] = run_chain_trial(task_stream, solver)
+
+    direct = results["direct"]
+    persistent = results["persistent"]
+    chain = results["chain"]
     return {
         "seed": seed,
         "task_stream": task_stream,
         "direct": direct,
+        "persistent": persistent,
         "chain": chain,
         "comparison": {
-            "direct_solver_calls": direct["solver_calls"],
-            "chain_solver_calls": chain["solver_calls"],
-            "solver_calls_saved": direct["solver_calls"] - chain["solver_calls"],
-            "direct_wall_ns": direct["wall_ns"],
-            "chain_wall_ns": chain["wall_ns"],
-            "wall_time_ratio_chain_over_direct": (
-                chain["wall_ns"] / direct["wall_ns"] if direct["wall_ns"] else None
-            ),
+            "solver_calls": {
+                "direct": direct["solver_calls"],
+                "persistent": persistent["solver_calls"],
+                "portable_chain": chain["solver_calls"],
+            },
+            "wall_ns": {
+                "direct": direct["wall_ns"],
+                "persistent": persistent["wall_ns"],
+                "portable_chain": chain["wall_ns"],
+            },
+            "memory_hits": {
+                "direct": direct["memory_hits"],
+                "persistent": persistent["memory_hits"],
+                "portable_chain": chain["memory_hits"],
+            },
             "chain_complete": chain["complete"],
-            "audit_passed": chain["audit_passed"],
+            "persistent_audit_passed": persistent["audit_passed"],
+            "portable_audit_passed": chain["audit_passed"],
         },
     }
 
@@ -529,46 +592,58 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
         raise ValueError("repeats must be in [1, 9]")
     groups = {}
     for seed in (1201, 1301, 1409):
-        trials = [
-            run_trial(
-                seed,
-                target_count,
-                variables,
-                chain_first=(repeat % 2 == 1),
-            )
-            for repeat in range(repeats)
-        ]
-        direct_calls = [trial["direct"]["solver_calls"] for trial in trials]
-        chain_calls = [trial["chain"]["solver_calls"] for trial in trials]
-        direct_wall = [trial["direct"]["wall_ns"] for trial in trials]
-        chain_wall = [trial["chain"]["wall_ns"] for trial in trials]
+        trials = []
+        for repeat in range(repeats):
+            base_order = ("direct", "persistent", "chain")
+            offset = repeat % len(base_order)
+            order = base_order[offset:] + base_order[:offset]
+            trials.append(run_trial(seed, target_count, variables, mode_order=order))
+
+        def values(mode: str, key: str) -> list[int]:
+            return [trial[mode][key] for trial in trials]
+
+        direct_wall = values("direct", "wall_ns")
+        persistent_wall = values("persistent", "wall_ns")
+        chain_wall = values("chain", "wall_ns")
+        direct_calls = values("direct", "solver_calls")
+        persistent_calls = values("persistent", "solver_calls")
+        chain_calls = values("chain", "solver_calls")
         groups[str(seed)] = {
             "cohort_sha256": digest(trials[0]["task_stream"]),
             "task_stream": trials[0]["task_stream"],
             "trials": trials,
             "summary": {
                 "direct_solver_calls_median": median(direct_calls),
-                "chain_solver_calls_median": median(chain_calls),
-                "solver_calls_saved_median": median(
-                    [direct - chained for direct, chained in zip(direct_calls, chain_calls, strict=True)]
-                ),
+                "persistent_solver_calls_median": median(persistent_calls),
+                "portable_chain_solver_calls_median": median(chain_calls),
+                "persistent_memory_hits_median": median(values("persistent", "memory_hits")),
+                "portable_chain_memory_hits_median": median(values("chain", "memory_hits")),
                 "direct_wall_ns_median": median(direct_wall),
-                "chain_wall_ns_median": median(chain_wall),
-                "wall_time_ratio_chain_over_direct_median": median(
-                    [chained / direct for direct, chained in zip(direct_wall, chain_wall, strict=True) if direct]
+                "persistent_wall_ns_median": median(persistent_wall),
+                "portable_chain_wall_ns_median": median(chain_wall),
+                "persistent_over_direct_wall_ratio_median": median(
+                    [reuse / direct for direct, reuse in zip(direct_wall, persistent_wall, strict=True) if direct]
                 ),
+                "portable_chain_over_direct_wall_ratio_median": median(
+                    [chain / direct for direct, chain in zip(direct_wall, chain_wall, strict=True) if direct]
+                ),
+                "portable_chain_over_persistent_wall_ratio_median": median(
+                    [chain / reuse for reuse, chain in zip(persistent_wall, chain_wall, strict=True) if reuse]
+                ),
+                "all_persistent_audits_passed": all(trial["persistent"]["audit_passed"] for trial in trials),
                 "all_chain_runs_complete": all(trial["chain"]["complete"] for trial in trials),
-                "all_independent_audits_passed": all(trial["chain"]["audit_passed"] for trial in trials),
+                "all_portable_chain_audits_passed": all(trial["chain"]["audit_passed"] for trial in trials),
             },
         }
     return {
-        "schema": "strataloop.multiround-chain-experiment.v0.1",
+        "schema": "strataloop.multiround-chain-experiment.v0.2",
         "parameters": {
             "repeats": repeats,
             "target_count": target_count,
             "variables": variables,
             "solver_budget_units_per_task": SOLVER_BUDGET,
             "conflict_budget": CONFLICT_BUDGET,
+            "arms": ["direct", "persistent", "portable_chain"],
         },
         "groups": groups,
         "scope": "synthetic related-task positive control; shared unique witness; not external generalization",
