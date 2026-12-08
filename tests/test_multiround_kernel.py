@@ -18,6 +18,7 @@ class MultiRoundTests(unittest.TestCase):
         first=k.run(*a,budget=4)
         second=k.run(*b,budget=4)
         self.assertEqual(first["generation"],1)
+        self.assertEqual(second["events"][0]["action"],"memory")
         self.assertEqual(second["events"][-1]["action"],"memory")
         self.assertEqual(second["status"],"SAT_VERIFIED")
         self.assertEqual(calls,["g3"])
