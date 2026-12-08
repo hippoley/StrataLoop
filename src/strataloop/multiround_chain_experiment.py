@@ -243,6 +243,7 @@ def run_chain_trial(
 
     def execute(spec: EnvironmentSpec, payload: dict[str, object]) -> StageExecution:
         if spec.environment_id == "sat-source-discovery":
+            stage_started = perf_counter_ns()
             task = payload["source"]
             result = source_kernel.run(
                 task["raw_cnf"].encode("ascii"),
@@ -267,9 +268,10 @@ def run_chain_trial(
                 "kernel_state": source_kernel.export_state(),
                 "task_stream_schema": payload["schema"],
             }
-            return StageExecution(output, 1.0, result["elapsed_ns"])
+            return StageExecution(output, 1.0, perf_counter_ns() - stage_started)
 
         if spec.environment_id == "sat-target-transfer":
+            stage_started = perf_counter_ns()
             source_task = payload["source"]
             source_result = payload["source_result"]
             source_parsed = parse(source_task["raw_cnf"].encode("ascii"), source_task["sha256"])
@@ -289,13 +291,12 @@ def run_chain_trial(
                 return StageExecution(
                     output_payload=None,
                     metric_value=0.0,
-                    cost_ns=0,
+                    cost_ns=perf_counter_ns() - stage_started,
                     deliverable_valid=False,
                     failure_reason="portable state does not match independently verified source evidence",
                 )
             transfer_kernel.import_state(state)
             rows = []
-            total_cost = 0
             for target in payload["targets"]:
                 result = transfer_kernel.run(
                     target["raw_cnf"].encode("ascii"),
@@ -309,7 +310,6 @@ def run_chain_trial(
                     **_result_summary(result),
                 }
                 rows.append(row)
-                total_cost += result["elapsed_ns"]
 
             hit_count = sum(row["memory_hits"] == 1 for row in rows)
             success = (
@@ -335,7 +335,7 @@ def run_chain_trial(
             return StageExecution(
                 output,
                 hit_count / len(rows) if rows else 0.0,
-                total_cost,
+                perf_counter_ns() - stage_started,
                 deliverable_valid=success,
                 failure_reason=None if success else "one or more targets did not reuse a verified witness",
             )
