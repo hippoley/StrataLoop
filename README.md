@@ -84,6 +84,8 @@ This is an adaptation of the composition idea, not a reproduction of the
 8-GPU benchmark and not evidence of RSI. The next experiment must add a
 disjoint final audit, real multi-stage agents and independent domain results.
 
+The first executable integration now connects MultiRoundKernel discovery, typed state transfer and independent target-witness audit. See [the SAT chain probe](docs/RSI-MULTIROUND-SAT-CHAIN-PROBE.md).
+
 See [the adaptation note](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) and run:
 
 ```bash
