@@ -39,7 +39,7 @@ The Agent branch uses the committed Reality Probe 002 baseline and narrow
 candidate. Its policy requires a positive improvement in turn-semantic
 execution rate while guarding correction execution, unexpected tool calls,
 and unsafe proposals. The receipt explicitly preserves the verifier's
-`reported_metrics_only` scope and never grants production promotion.
+`baseline_bytes_bound_reported_metrics_only` scope and never grants production promotion.
 
 ## Acceptance criteria
 
