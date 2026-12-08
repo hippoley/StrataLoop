@@ -19,6 +19,81 @@ These are related research tracks, not yet a unified production runtime.
 | Agent learning control | Failure triage, layer routing, replay and promotion gates | Production trajectories and provider-backed learning |
 | Computational knowledge | SAT/graph witnesses, exact verification, bounded structural mapping and solver fallback | Persistent retrieval, mixed-family generalization |
 | Improvement economics | Paired baselines, acquisition costs, completion and regression diagnostics | Independent reproduction and lifecycle net gains |
+| Research composition | Typed chain hand-offs, parent-digest lineage, frontier-normalized stage scores and independent fan-out contracts | Real multi-stage agent runs, sealed external graders and cross-domain generalization |
+
+### MultiRoundKernel: portable three-stage hand-off
+
+The bounded SAT kernel now exports and restores a versioned, JSON-safe memory
+snapshot. Imported witnesses remain untrusted candidates: the kernel verifies
+each one against the complete target CNF before reuse. Compatible remembered
+witnesses are probed before generic constant candidates; incompatible memories
+fall through to the existing solver portfolio and can teach a new task family.
+
+A three-stage experiment connects the existing kernel to the environment-chain
+contract: source discovery, state hand-off to target tasks, and a separate
+certificate audit. It compares fresh-kernel direct execution, persistent in-process
+memory, portable embedded hand-offs and compact content-addressed hand-offs over
+all-compatible, mixed-transfer and unrelated-transfer cohorts. Every arm pays the
+same independent certificate-audit cost. CI archives the raw report.
+
+The workload includes an all-compatible positive control, a mixed-transfer
+stress test, and an unrelated-transfer negative control. Content-addressed mode
+passes task IDs and SHA-256 references instead of duplicating raw CNF bytes in
+each artifact. Stage receipts record serialized output-payload bytes. In the latter, an incompatible memory candidate must be rejected,
+the solver must recover, and a later task must be able to reuse the newly learned
+family. These synthetic tests are not evidence of external generalization, a
+harder SAT frontier, or RSI.
+
+See [the experiment protocol](docs/RSI-MULTIROUND-CHAIN-EXPERIMENT.md).
+
+```bash
+python -m unittest discover -s tests -p test_multiround_kernel.py -v
+python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
+python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4
+```
+
+### Cross-domain evidence-contract fan-out
+
+One immutable evidence-contract artifact is now consumed by three independent
+domain adapters: SAT witness verification, Graph coloring replay, and Agent
+action-evidence policy checking. Each branch pins its own cohort, evaluator,
+grader and environment revision. CI checks that every branch received the exact
+same artifact envelope and archives the branch receipts.
+
+The Agent branch replays the committed Reality Probe 002 *reported metrics*
+against its pinned baseline; it does not replay Agent runtime execution. The
+SAT and Graph branches verify certificates, not physical actions. This is a
+cross-domain evidence-consumption probe, not a learned meta-optimizer or proof
+of broad generalization.
+
+See [the fan-out protocol](docs/RSI-META-TASK-FANOUT.md).
+The cross-domain 20/20 CI observation is retained in [the adaptation evidence receipt](evidence/mini-frontier-lab-adaptation-ci-20261208.json). The v0.6 portable-chain payload and timing audit is retained in [the chain evidence receipt](evidence/multiround-chain-v06-ci-20261208.json).
+
+```bash
+python -m unittest discover -s tests -p test_meta_task_fanout.py -v
+python -m strataloop.meta_task_fanout
+```
+
+### Mini-Frontier-Lab-inspired environment composition
+
+StrataLoop now has a low-cost contract for composing research environments:
+an immutable, digest-linked artifact from one stage becomes the next stage's
+input, and one framework artifact can be evaluated across independent domains.
+The contract pins each stage's cohort, evaluator, grader digest, environment
+revision, baseline/frontier and resource budget. It fails closed on invalid
+handoffs, missing deliverables and budget overruns.
+
+This is an adaptation of the composition idea, not a reproduction of the
+8-GPU benchmark and not evidence of RSI. The next experiment must add a
+disjoint final audit, real multi-stage agents and independent domain results.
+
+The canonical executable integration is src/strataloop/multiround_chain_experiment.py; the experiment protocol and measured evidence are documented in the chain experiment note.
+
+See [the adaptation note](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) and run:
+
+```bash
+python -m unittest discover -s tests -p test_environment_chain.py -v
+```
 
 ### Persistent SAT knowledge prototype
 
@@ -73,7 +148,7 @@ transfer of historical timing or policy claims.
 
 ## Research status (development PR #1)
 
-See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
+See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. See the [Mini-Frontier-Lab adaptation](docs/RSI-MINI-FRONTIER-LAB-ADAPTATION.md) for the new chain-of-environments and meta-task fan-out contract. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
 
 ## Scoped witness transfer (US-12G)
 

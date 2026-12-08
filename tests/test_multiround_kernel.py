@@ -18,6 +18,7 @@ class MultiRoundTests(unittest.TestCase):
         first=k.run(*a,budget=4)
         second=k.run(*b,budget=4)
         self.assertEqual(first["generation"],1)
+        self.assertEqual(second["events"][0]["action"],"memory")
         self.assertEqual(second["events"][-1]["action"],"memory")
         self.assertEqual(second["status"],"SAT_VERIFIED")
         self.assertEqual(calls,["g3"])
@@ -52,3 +53,72 @@ class MultiRoundTests(unittest.TestCase):
         r=k.run(*cnf("p cnf 2 2\n1 0\n-2 0\n"),budget=4)
         self.assertEqual([e["action"] for e in r["events"]],["constant_one","constant_zero","g3","m22"])
         self.assertEqual(r["remaining"],0)
+
+    def test_export_import_state_revalidates_candidates_on_target(self):
+        source = cnf("p cnf 2 2\n1 0\n-2 0\n")
+        target = cnf("p cnf 2 3\n-2 0\n1 0\n1 -2 0\n")
+
+        def native(task, conflicts, solver_name):
+            return {"status": "SAT_VERIFIED", "witness": [1, 0]}
+
+        first = MultiRoundKernel(native, capacity=4)
+        source_result = first.run(*source, budget=3)
+        self.assertEqual(source_result["status"], "SAT_VERIFIED")
+        snapshot = first.export_state()
+        self.assertEqual(snapshot["generation"], 1)
+        self.assertEqual(snapshot["memory"], [[1, 0]])
+
+        second = MultiRoundKernel(
+            lambda **kwargs: self.fail("restored witness should avoid solver"),
+            capacity=4,
+        )
+        restored = second.import_state(snapshot)
+        self.assertEqual(restored, {"loaded": 1, "generation": 1})
+        target_result = second.run(*target, budget=4)
+        self.assertEqual(target_result["status"], "SAT_VERIFIED")
+        self.assertEqual(target_result["events"][-1]["action"], "memory")
+        self.assertEqual(target_result["generation"], 1)
+
+    def test_import_state_rejects_malformed_or_untrusted_shapes(self):
+        kernel = MultiRoundKernel(capacity=2)
+        valid = {
+            "schema": "strataloop.multiround-state.v1",
+            "capacity": 2,
+            "generation": 1,
+            "solver_order": ["g3", "m22", "g4"],
+            "memory": [[1, 0]],
+        }
+        for mutation in (
+            {"schema": "unknown"},
+            {"capacity": 3},
+            {"generation": 0},
+            {"memory": [[1, True]]},
+            {"memory": [[1, 0], [1, 0]]},
+            {"solver_order": ["m22", "g3", "g4"]},
+        ):
+            candidate = dict(valid)
+            candidate.update(mutation)
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(ValueError):
+                    kernel.import_state(candidate)
+
+    def test_imported_invalid_candidate_is_checked_before_reuse(self):
+        raw, sha = cnf("p cnf 2 2\n1 0\n-2 0\n")
+        state = {
+            "schema": "strataloop.multiround-state.v1",
+            "capacity": 2,
+            "generation": 1,
+            "solver_order": ["g3", "m22", "g4"],
+            "memory": [[0, 1]],
+        }
+
+        def native(task, conflicts, solver_name):
+            return {"status": "SAT_VERIFIED", "witness": [1, 0]}
+
+        kernel = MultiRoundKernel(native, capacity=2)
+        kernel.import_state(state)
+        result = kernel.run(raw, sha, budget=4)
+        memory_event = next(e for e in result["events"] if e["action"] == "memory")
+        self.assertFalse(memory_event["verified"])
+        self.assertEqual(result["status"], "SAT_VERIFIED")
+        self.assertEqual(result["witness"], [1, 0])

@@ -160,3 +160,68 @@ Run 47063654731 passed 16 jobs. Negative knowledge chose incremental in all thre
 Downloaded original structural comparison artifact 15696053942 from run 47061512669. Local independent script recomputed ZIP SHA-256 (matches provider digest), nine cohort digests, 7200 valid coloring witnesses, 45 summary medians and reported counters across five modes. Each of bounded, proposal, VF2++ lost all 45 paired observations to incremental. Reported timings were not remeasured. No independent author or generalization claim.
 
 New evidence_compiler.py validates a pinned archive, exact cohort/trial coverage, witness correctness, counters and summary medians. historical_evidence.py binds nine historical Git blob hashes and returns research-only avoidance hints if current files match. It never authorizes execution. Historical environment fingerprint unavailable; caller-supplied scope is not independently established; receipts are not signed; automatic research planner and cross-process durable registry remain open. Historical artifact expires 2027-03-03; CI retrieval depends on availability and token permissions. Six contract tests and historical replay job added; CI pending. No solver rerun required for historical receipt compilation.
+
+
+### Portable MultiRound chain: cost boundary and unrelated-transfer control
+
+Run 47969707988 completed 20/20 jobs. The archived v0.4 chain report was re-read
+from the workflow artifact. Across three seeds and two synthetic regimes, all
+direct, persistent and portable-chain audits passed.
+
+- Persistent in-process memory used 1 solver call on all-compatible tasks and
+  2 on mixed-transfer tasks, versus 5 direct calls. Its median wall time was
+  about 20% lower than direct on all-compatible and about 11–15% lower on
+  mixed-transfer.
+- Portable export/restore used the same reduced solver-call counts but was
+  4.3–41.1% slower than direct across the observed seed/regime medians, and
+  29.5–72.7% slower than persistent memory. The spread is host/workload
+  dependent; the small planted-unit-CNF workload is not an external benchmark.
+- Decision: retain portable hand-off for provenance and isolation, but do not
+  promote it as a performance optimization. Measure the break-even point on
+  harder external tasks.
+
+Next v0.5 adds an unrelated-transfer negative control: each target receives a
+distinct non-constant satisfying assignment, so no previous witness should
+transfer. Expected outcome is zero memory hits and solver fallback on every
+target. This tests false-positive reuse and safe fallback; it does not measure
+generalization. Results pending until the new CI artifact is audited.
+
+Duplicate wrapper cleanup: use multiround_chain_experiment.py as the sole
+SAT-chain integration. A second thin wrapper around the same kernel and
+environment contract was removed to avoid parallel implementations.
+
+
+### MultiRound chain v0.6: content-addressed hand-off cost reduction
+
+Run 47973650001 completed 20/20 GitHub Actions jobs. The archived
+multiround-chain-experiment v0.6 report was downloaded and its ZIP digest
+matched the Actions upload log. Three seeds, three repeats, four targets,
+three controlled transfer regimes and four arms (direct, persistent,
+portable-embedded, portable-content-addressed) were evaluated.
+
+- All 27 trials in each chain arm completed and passed independent certificate
+  audit. Direct and persistent controls also passed all audits.
+- Content-addressed hand-offs replace repeated raw-CNF payloads with pinned
+  source/target ID + SHA-256 references resolved from the immutable local
+  task manifest.
+- Serialized output payload bytes fell 53.3–58.0% across regimes.
+- Relative to embedded hand-offs, content-addressed wall time improved
+  3.6–6.2% on all-compatible and mixed-transfer cohorts; unrelated-transfer
+  timing was within approximately -1.4% to +3.0%.
+- Content-addressed chain remained 7.0–7.7% slower than direct on
+  mixed-transfer and 15.2–26.8% slower on unrelated-transfer. On the easy
+  all-compatible fixture it was 1.1–2.4% faster than direct, a small synthetic
+  observation, not a performance claim.
+- Unrelated negative control: 36/36 target fallbacks, zero memory hits and
+  zero false-positive reuse across nine chain trials.
+
+Decision: retain content-addressed hand-offs as the smaller, safer composition
+contract. Do not claim net speedup or external generalization. The resolver is
+still local to the harness; remote object-store/network costs, authorization,
+expiry/revocation and true cross-process reproduction remain open.
+
+Evidence receipt: evidence/multiround-chain-v06-ci-20261208.json.
+Artifact 16129311508; ZIP SHA-256
+c53dcf063801db10dbb3bb89bf892564dcaa46f2ac179501413472deaef3f91f;
+extracted report SHA-256
+4d47680c799c88b75cb58dd07d1a02089b3bab5bc5be93c0ec532cbdc5108b3f.

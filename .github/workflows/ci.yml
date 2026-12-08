@@ -185,6 +185,24 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e '.[sat]'
       - run: python -m unittest discover -s tests -p test_meta_harness.py -v
+      - run: python -m unittest discover -s tests -p test_environment_chain.py -v
+      - run: python -m unittest discover -s tests -p test_multiround_kernel.py -v
+      - run: python -m unittest discover -s tests -p test_multiround_chain_experiment.py -v
+      - run: python -m strataloop.multiround_chain_experiment --repeats 3 --targets 4 > multiround-chain-experiment.json
+      - run: python -c 'import json; r=json.load(open("multiround-chain-experiment.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - run: python -m unittest discover -s tests -p test_meta_task_fanout.py -v
+      - run: python -m strataloop.meta_task_fanout > meta-task-fanout.json
+      - run: python -c 'import json; r=json.load(open("meta-task-fanout.json")); print(json.dumps({k:r[k] for k in ("complete","same_framework_artifact_for_all_domains","independent_cohort_digests","distinct_grader_revisions","rsi_verified")},sort_keys=True)); print(json.dumps([{ "domain":b["domain"],"decision":b["result"]["decision"],"scope":b["result"]["scope"],"cohort":b["cohort_sha256"],"grader":b["grader_sha256"]} for b in r["branches"]],sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-task-evidence-fanout-report
+          path: meta-task-fanout.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multiround-chain-experiment-report
+          path: multiround-chain-experiment.json
+          if-no-files-found: error
       - run: python -m strataloop.meta_harness > meta-harness.json
       - run: python -c 'import json,statistics as s; r=json.load(open("meta-harness.json")); print(json.dumps({k:{m:{"median_total_ns":s.median(t[m]["total_ns"] for t in v["trials"]),"completed":[t[m]["completed"] for t in v["trials"]],"audit_completed":[t[m]["audit"]["completed"] for t in v["trials"]]} for m in v["trials"][0]} for k,v in r["groups"].items()},sort_keys=True))'
       - uses: actions/upload-artifact@v4
