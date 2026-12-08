@@ -1,0 +1,87 @@
+import unittest
+
+from strataloop.multiround_chain_experiment import (
+    build_task_stream,
+    run_trial,
+    run_chain_trial,
+)
+
+
+def unit_clause_solver(task, conflicts, solver_name):
+    """Deterministic test double: derive the assignment from the CNF's unit clauses."""
+    values = [None] * task["n"]
+    for clause in task["clauses"]:
+        if len(clause) != 1:
+            continue
+        literal = clause[0]
+        index = abs(literal) - 1
+        value = int(literal > 0)
+        if values[index] is not None and values[index] != value:
+            return {"status": "UNSAT_UNVERIFIED", "witness": None}
+        values[index] = value
+    witness = [0 if value is None else value for value in values]
+    return {"status": "SAT_VERIFIED", "witness": witness}
+
+
+class MultiRoundChainExperimentTests(unittest.TestCase):
+    def test_three_stage_chain_transfers_state_and_audits_targets(self):
+        result = run_trial(
+            seed=1201,
+            target_count=4,
+            variables=12,
+            solver=unit_clause_solver,
+        )
+        chain = result["chain"]
+        direct = result["direct"]
+
+        self.assertTrue(chain["complete"])
+        self.assertTrue(chain["audit_passed"])
+        self.assertEqual(len(chain["stages"]), 3)
+        self.assertEqual(
+            [stage["environment_id"] for stage in chain["stages"]],
+            [
+                "sat-source-discovery",
+                "sat-target-transfer",
+                "sat-independent-audit",
+            ],
+        )
+        self.assertEqual(chain["memory_hits"], 4)
+        self.assertEqual(chain["solver_calls"], 1)
+        self.assertEqual(direct["solver_calls"], 5)
+        self.assertEqual(result["comparison"]["solver_calls_saved"], 4)
+        self.assertEqual(direct["verified"], 5)
+        self.assertTrue(all(row["memory_hits"] == 1 for row in chain["target_results"]))
+        self.assertTrue(all(row["solver_calls"] == 0 for row in chain["target_results"]))
+
+        self.assertEqual(
+            chain["stages"][0]["output_artifact_sha256"],
+            chain["stages"][1]["input_artifact_sha256"],
+        )
+        self.assertEqual(
+            chain["stages"][1]["output_artifact_sha256"],
+            chain["stages"][2]["input_artifact_sha256"],
+        )
+        self.assertFalse(chain["rsi_verified"])
+
+    def test_tampered_target_digest_stops_before_audit(self):
+        task_stream = build_task_stream(seed=1301, target_count=2, variables=8)
+        task_stream["targets"][0]["raw_cnf"] += "c tampered after digest\n"
+        result = run_chain_trial(task_stream, solver=unit_clause_solver)
+
+        self.assertFalse(result["complete"])
+        self.assertFalse(result["audit_passed"])
+        self.assertEqual(len(result["stages"]), 2)
+        self.assertEqual(result["stages"][1]["status"], "invalid_deliverable")
+        self.assertIsNone(result["stages"][1]["output_artifact_sha256"])
+
+    def test_task_stream_does_not_expose_planted_assignment(self):
+        stream = build_task_stream(seed=1409, target_count=3, variables=12)
+        serialized = repr(stream)
+        self.assertNotIn("planted_witness", serialized)
+        self.assertNotIn("hidden_assignment", serialized)
+        self.assertEqual(len(stream["targets"]), 3)
+        self.assertTrue(all("raw_cnf" in task and "sha256" in task for task in stream["targets"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
