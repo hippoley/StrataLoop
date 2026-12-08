@@ -16,6 +16,56 @@ class MultiRoundKernel:
         self.solver_order=("g3","m22","g4")
         self.generation=0
 
+    def export_state(self):
+        """Return a JSON-safe snapshot; imported witnesses remain untrusted candidates."""
+        return {
+            "schema": "strataloop.multiround-state.v1",
+            "capacity": self.capacity,
+            "generation": self.generation,
+            "solver_order": list(self.solver_order),
+            "memory": [list(witness) for witness in self.memory],
+        }
+
+    def import_state(self, state):
+        """Restore a snapshot after structural validation.
+
+        A restored witness is never accepted on provenance alone: run() checks
+        every candidate against the complete target CNF before it can be reused.
+        """
+        expected = {"schema", "capacity", "generation", "solver_order", "memory"}
+        if not isinstance(state, dict) or set(state) != expected:
+            raise ValueError("invalid kernel state envelope")
+        if state["schema"] != "strataloop.multiround-state.v1":
+            raise ValueError("unsupported kernel state schema")
+        if type(state["capacity"]) is not int or state["capacity"] != self.capacity:
+            raise ValueError("kernel state capacity mismatch")
+        generation = state["generation"]
+        memory = state["memory"]
+        if type(generation) is not int or generation < 0:
+            raise ValueError("invalid kernel state generation")
+        if generation < len(memory) if isinstance(memory, list) else True:
+            raise ValueError("kernel state generation precedes retained memory")
+        if state["solver_order"] != list(self.solver_order):
+            raise ValueError("kernel solver order mismatch")
+        if not isinstance(memory, list) or len(memory) > self.capacity:
+            raise ValueError("invalid kernel state memory")
+        restored = []
+        seen = set()
+        for witness in memory:
+            if (not isinstance(witness, list) or not witness
+                    or len(witness) > 100000
+                    or any(type(value) is not int or value not in (0, 1)
+                           for value in witness)):
+                raise ValueError("invalid witness in kernel state")
+            key = tuple(witness)
+            if key in seen:
+                raise ValueError("duplicate witness in kernel state")
+            seen.add(key)
+            restored.append(list(witness))
+        self.memory = restored
+        self.generation = generation
+        return {"loaded": len(restored), "generation": generation}
+
     def run(self,raw,sha,budget=4,conflicts=20000):
         if type(budget) is not int or not 0<=budget<=64:
             raise ValueError("budget")
