@@ -349,12 +349,17 @@ def run_chain_trial(
                 }
                 rows.append(row)
 
-            hit_count = sum(row["memory_hits"] == 1 for row in rows)
+            hit_count = sum(row["memory_hits"] > 0 for row in rows)
+            fallback_count = sum(row["solver_calls"] > 0 for row in rows)
+            routes_valid = all(
+                (row["memory_hits"] > 0 and row["solver_calls"] == 0)
+                or (row["memory_hits"] == 0 and row["solver_calls"] > 0)
+                for row in rows
+            )
             success = (
                 len(rows) == len(payload["targets"])
                 and all(row["status"] == "SAT_VERIFIED" for row in rows)
-                and all(row["memory_hits"] == 1 for row in rows)
-                and all(row["solver_calls"] == 0 for row in rows)
+                and routes_valid
             )
             output = {
                 "source": source_task,
@@ -366,6 +371,7 @@ def run_chain_trial(
                     "target_count": len(rows),
                     "memory_hits": hit_count,
                     "solver_calls": sum(row["solver_calls"] for row in rows),
+                    "fallback_tasks": fallback_count,
                     "generation": transfer_kernel.generation,
                 },
             }
@@ -375,7 +381,7 @@ def run_chain_trial(
                 hit_count / len(rows) if rows else 0.0,
                 perf_counter_ns() - stage_started,
                 deliverable_valid=success,
-                failure_reason=None if success else "one or more targets did not reuse a verified witness",
+                failure_reason=None if success else "one or more targets were unresolved or lacked an accounted transfer/fallback route",
             )
 
         if spec.environment_id == "sat-independent-audit":
@@ -393,20 +399,27 @@ def run_chain_trial(
             for target, result in zip(targets, target_results, strict=True):
                 parsed = parse(target["raw_cnf"].encode("ascii"), target["sha256"])
                 valid = _independent_witness_check(parsed, result["witness"])
+                memory_hit = result["memory_hits"] > 0
+                solver_calls = result["solver_calls"]
+                route_valid = (
+                    (memory_hit and solver_calls == 0)
+                    or (not memory_hit and solver_calls > 0)
+                )
                 target_checks.append({
                     "id": target["id"],
                     "sha256": target["sha256"],
                     "verified": valid,
                     "same_witness_as_source": result["witness"] == source_result["witness"],
-                    "memory_hit": result["memory_hits"] == 1,
-                    "solver_calls": result["solver_calls"],
+                    "memory_hit": memory_hit,
+                    "solver_calls": solver_calls,
+                    "route": "memory" if memory_hit else "solver_fallback" if solver_calls > 0 else "unaccounted",
+                    "route_valid": route_valid,
                 })
             all_valid = (
                 source_valid
                 and len(target_checks) == len(targets)
                 and all(item["verified"] for item in target_checks)
-                and all(item["same_witness_as_source"] for item in target_checks)
-                and all(item["memory_hit"] and item["solver_calls"] == 0 for item in target_checks)
+                and all(item["route_valid"] for item in target_checks)
             )
             elapsed = perf_counter_ns() - started
             audit = {
@@ -416,10 +429,12 @@ def run_chain_trial(
                 "verified_count": sum(item["verified"] for item in target_checks) + int(source_valid),
                 "task_count": len(targets) + 1,
                 "all_memory_hits": all(item["memory_hit"] for item in target_checks),
+                "fallback_count": sum(item["solver_calls"] > 0 for item in target_checks),
+                "all_transfer_routes_accounted": all(item["route_valid"] for item in target_checks),
                 "no_target_solver_calls": all(item["solver_calls"] == 0 for item in target_checks),
                 "passed": all_valid,
                 "grader_sha256": audit_revision,
-                "scope": "independent verifier implementation on the same synthetic related-task cohort",
+                "scope": "independent certificate verifier plus transfer/fallback route audit on the same synthetic related-task cohort",
             }
             details["audit"] = audit
             return StageExecution(
@@ -432,12 +447,18 @@ def run_chain_trial(
 
         raise ValueError(f"unknown environment: {spec.environment_id}")
 
+    # Evaluation labels are held outside the environment payload so they
+    # cannot leak the expected compatibility route into the transfer policy.
+    task_payload = {
+        key: value for key, value in task_stream.items()
+        if key != "evaluation_labels"
+    }
     initial = EnvironmentArtifact.create(
         artifact_id=f"sat-stream:{task_stream['parameters']['seed']}",
         kind="sat-task-stream",
         schema_version="v1",
         producer_environment="multiround-chain-fixture",
-        payload=task_stream,
+        payload=task_payload,
     )
     started = perf_counter_ns()
     def guarded_execute(spec: EnvironmentSpec, payload: dict[str, object]) -> StageExecution:
@@ -461,6 +482,51 @@ def run_chain_trial(
     )
     wall_ns = perf_counter_ns() - started
 
+    target_results = details.get("target_results", [])
+    labels = {item["id"]: item["expected_transfer"] for item in task_stream.get("evaluation_labels", [])}
+    expected_transfer = []
+    for row in target_results:
+        expected = labels.get(row["id"], "unlabelled")
+        observed = (
+            "memory"
+            if row["memory_hits"] > 0
+            else "solver_fallback"
+            if row["solver_calls"] > 0
+            else "unresolved"
+        )
+        expected_transfer.append({
+            "id": row["id"],
+            "expected": expected,
+            "observed": observed,
+            "status": row["status"],
+        })
+    transfer_diagnostics = {
+        "source_family_hits": sum(
+            item["expected"] == "source_family" and item["observed"] == "memory"
+            for item in expected_transfer
+        ),
+        "new_family_fallbacks": sum(
+            item["expected"] == "new_family_fallback" and item["observed"] == "solver_fallback"
+            for item in expected_transfer
+        ),
+        "learned_family_reuses": sum(
+            item["expected"] == "learned_family_reuse" and item["observed"] == "memory"
+            for item in expected_transfer
+        ),
+        "unexpected_source_family_fallbacks": sum(
+            item["expected"] == "source_family" and item["observed"] == "solver_fallback"
+            for item in expected_transfer
+        ),
+        "missed_learned_family_reuses": sum(
+            item["expected"] == "learned_family_reuse" and item["observed"] != "memory"
+            for item in expected_transfer
+        ),
+        "false_memory_hits_on_new_family": sum(
+            item["expected"] == "new_family_fallback" and item["observed"] == "memory"
+            for item in expected_transfer
+        ),
+    }
+
     return {
         "complete": receipt.complete,
         "total_cost_ns": receipt.total_cost_ns,
@@ -473,7 +539,9 @@ def run_chain_trial(
         "memory_hits": sum(row["memory_hits"] for row in details.get("target_results", [])),
         "audit_passed": bool(details.get("audit", {}).get("passed", False)),
         "source_result": details.get("source_result"),
-        "target_results": details.get("target_results", []),
+        "target_results": target_results,
+        "expected_transfer": expected_transfer,
+        "transfer_diagnostics": transfer_diagnostics,
         "audit": details.get("audit"),
         "stages": [
             {
