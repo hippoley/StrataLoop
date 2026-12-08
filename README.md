@@ -26,14 +26,14 @@ These are related research tracks, not yet a unified production runtime.
 The bounded SAT kernel now exports and restores a versioned, JSON-safe memory
 snapshot. Imported witnesses remain untrusted candidates: the kernel verifies
 each one against the complete target CNF before reuse. Compatible remembered
-witnesses are probed before generic constant candidates, while misses retain
-the normal fallback path.
+witnesses are probed before generic constant candidates; incompatible memories
+fall through to the existing solver portfolio and can teach a new task family.
 
 A three-stage experiment connects the existing kernel to the environment-chain
 contract: source discovery, state hand-off to related target tasks, and a separate
 certificate audit. It compares fresh-kernel direct execution, persistent in-process
-memory, and portable export/restore; all three arms pay the same independent
-certificate-audit cost. CI runs the experiment and archives its raw report.
+memory, and portable export/restore over both all-compatible and mixed-transfer
+cohorts; all three arms pay the same independent certificate-audit cost. CI runs the experiment and archives its raw report.
 
 The current workload is a synthetic related-task positive control with a shared
 unique witness. It tests whether the portable hand-off works; it is not evidence
