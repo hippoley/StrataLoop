@@ -9,7 +9,7 @@ class EvictionEconomicsTests(unittest.TestCase):
         def native(task,conflicts):
             return {"status":"SAT_VERIFIED","witness":[1]*task["n"]}
         r=experiment(a,hashlib.sha256(a).hexdigest(),b,hashlib.sha256(b).hexdigest(),native)
-        self.assertEqual(len(r["rows"]),3)
+        self.assertEqual(len(r["rows"]),4)
         for row in r["rows"]:
             self.assertTrue(row["complete"])
             for m in MODES:
@@ -19,4 +19,5 @@ class EvictionEconomicsTests(unittest.TestCase):
                 self.assertEqual(t["wall_ns"],t["setup_ns"]+sum(x["wall_ns"] for x in row["records"][m]))
                 self.assertEqual(sum(t["hits_by_task"].values()),t["hits"])
                 self.assertEqual(t["solver_ns"],sum(x["solver_ns"] for x in row["records"][m]))
+                self.assertEqual(t["admissions_skipped"],sum(x["admission_skipped"] for x in row["records"][m]))
         self.assertFalse(r["selection_authorized"])

@@ -17,9 +17,12 @@ MAX_PAYLOAD=1024*1024
 MAX_CANDIDATES=8
 
 class SatKnowledge:
-    def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES):
+    def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES,min_acquisition_ns=0):
         if eviction not in ("digest","lru","cost") or type(capacity) is not int or not 1<=capacity<=MAX_ENTRIES:
             raise ValueError("archive policy")
+        if type(min_acquisition_ns) is not int or not 0<=min_acquisition_ns<=10**12:
+            raise ValueError("minimum acquisition cost")
+        self.min_acquisition_ns=min_acquisition_ns
         self.eviction=eviction
         self.capacity=capacity
         if type(refine) is not bool:
@@ -170,7 +173,8 @@ class SatKnowledge:
         saved=False
         # Do not materialize derived aliases: a revoked source must not
         # silently survive as a newly cached structural copy.
-        if status=="SAT_VERIFIED" and route=="native":
+        admission_skipped=status=="SAT_VERIFIED" and route=="native" and solver_ns<self.min_acquisition_ns
+        if status=="SAT_VERIFIED" and route=="native" and not admission_skipped:
             payload=json.dumps({"n":n,"clauses":clauses,"witness":witness},separators=(",",":"),allow_nan=False)
             if len(payload.encode("utf-8"))<=MAX_PAYLOAD:
                 signature=json.dumps(component_sizes(n,clauses),separators=(",",":")) if self.refine else None
@@ -194,7 +198,7 @@ class SatKnowledge:
                             db.execute("DELETE FROM sat_archive WHERE identity IN (SELECT identity FROM sat_archive WHERE identity<>? ORDER BY identity LIMIT MAX(0,(SELECT count(*) FROM sat_archive)-?))",(identity,self.capacity))
         return {"schema":"strataloop.sat-knowledge.v1","status":status,"witness":witness,
                 "formula_sha256":identity,"input_sha256":expected_sha256,"route":route,
-                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"eviction":self.eviction,"capacity":self.capacity,"refined":refined,"invalid_entries":invalid,"saved":saved,
+                "structural_fingerprint":fingerprint,"candidates_checked":attempts,"candidate_truncated":truncated,"eviction":self.eviction,"capacity":self.capacity,"refined":refined,"invalid_entries":invalid,"saved":saved,"admission_skipped":admission_skipped,"min_acquisition_ns":self.min_acquisition_ns,
                 "lookup_ns":lookup_ns,"solver_ns":solver_ns,"save_ns":perf_counter_ns()-save_start,
                 "elapsed_ns":perf_counter_ns()-start,"solver_stats":stats,
                 "execution_authorized":False,"rsi_verified":False}

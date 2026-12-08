@@ -312,3 +312,20 @@ class SatKnowledgeTests(unittest.TestCase):
         result=run(s,self.a)
         with s.store.transaction() as db:
             self.assertEqual(db.execute("SELECT acquisition_ns FROM sat_archive").fetchone()[0],min(result["solver_ns"],10**12))
+
+
+    def test_admission_gate_skips_persistence_but_returns_verified_answer(self):
+        s=SatKnowledge(self.path,self.native,min_acquisition_ns=10**12)
+        r=run(s,self.a)
+        self.assertEqual(r["status"],"SAT_VERIFIED")
+        self.assertTrue(r["admission_skipped"])
+        self.assertFalse(r["saved"])
+        with s.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sat_archive").fetchone()[0],0)
+
+    def test_admission_gate_keeps_default_and_validates_threshold(self):
+        s=SatKnowledge(self.path,self.native)
+        self.assertFalse(run(s,self.a)["admission_skipped"])
+        for value in (-1,True,1.5,10**12+1):
+            with self.assertRaises(ValueError):
+                SatKnowledge(self.path,min_acquisition_ns=value)
