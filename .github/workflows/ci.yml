@@ -498,7 +498,7 @@ jobs:
       - name: Measure actual SAT eviction economics
         run: |
           timeout 180s python -m strataloop.sat_eviction_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" --miss-cnf external-inputs/uf125-01.cnf --miss-sha256 "$(sha256sum external-inputs/uf125-01.cnf | cut -d ' ' -f 1)" > sat-eviction-economics.json
-          python -c 'import json; r=json.load(open("sat-eviction-economics.json")); print(r["schema"],[{k:v for k,v in x.items() if k not in ("records","trace")} for x in r["rows"]])'
+          python -c 'import json; r=json.load(open("sat-eviction-economics.json")); print(r["schema"],r["summary"])'
       - uses: actions/upload-artifact@v4
         with:
           name: external-baseline-report
