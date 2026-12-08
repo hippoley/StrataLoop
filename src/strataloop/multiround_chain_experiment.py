@@ -278,7 +278,8 @@ def run_chain_trial(
             # Verify the state payload against the source task before restoring it.
             state_witnesses = state.get("memory") if isinstance(state, dict) else None
             state_valid = (
-                isinstance(state_witnesses, list)
+                source_result.get("status") == "SAT_VERIFIED"
+                and isinstance(state_witnesses, list)
                 and bool(state_witnesses)
                 and all(_independent_witness_check(source_parsed, witness) for witness in state_witnesses)
                 and source_witness in state_witnesses
@@ -346,7 +347,10 @@ def run_chain_trial(
             target_results = payload["target_results"]
             started = perf_counter_ns()
             source_parsed = parse(source_task["raw_cnf"].encode("ascii"), source_task["sha256"])
-            source_valid = _independent_witness_check(source_parsed, source_result["witness"])
+            source_valid = (
+                source_result.get("status") == "SAT_VERIFIED"
+                and _independent_witness_check(source_parsed, source_result["witness"])
+            )
             target_checks = []
             for target, result in zip(targets, target_results, strict=True):
                 parsed = parse(target["raw_cnf"].encode("ascii"), target["sha256"])
@@ -398,11 +402,24 @@ def run_chain_trial(
         payload=task_stream,
     )
     started = perf_counter_ns()
+    def guarded_execute(spec: EnvironmentSpec, payload: dict[str, object]) -> StageExecution:
+        started_stage = perf_counter_ns()
+        try:
+            return execute(spec, payload)
+        except (ValueError, TypeError, KeyError, IndexError) as exc:
+            return StageExecution(
+                output_payload=None,
+                metric_value=0.0,
+                cost_ns=perf_counter_ns() - started_stage,
+                deliverable_valid=False,
+                failure_reason=f"{type(exc).__name__}: {exc}",
+            )
+
     receipt = run_chain(
         f"multiround-chain:{task_stream['parameters']['seed']}",
         specs,
         initial,
-        execute,
+        guarded_execute,
     )
     wall_ns = perf_counter_ns() - started
 
