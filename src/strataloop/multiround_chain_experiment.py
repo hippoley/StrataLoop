@@ -458,11 +458,27 @@ def run_chain_trial(
     }
 
 
+def _audit_rows(
+    tasks: list[dict[str, str]],
+    rows: list[dict[str, object]],
+) -> tuple[list[dict[str, object]], int]:
+    """Apply the same independent CNF certificate audit to every experimental arm."""
+    started = perf_counter_ns()
+    checks = []
+    for task, row in zip(tasks, rows, strict=True):
+        parsed = parse(task["raw_cnf"].encode("ascii"), task["sha256"])
+        checks.append({
+            "id": task["id"],
+            "verified": _independent_witness_check(parsed, row["witness"]),
+        })
+    return checks, perf_counter_ns() - started
+
+
 def run_direct_control(
     task_stream: dict[str, object],
     solver: Callable | None = None,
 ) -> dict[str, object]:
-    """Solve source and every target independently with empty per-task memory."""
+    """Solve each task with fresh memory and pay the common independent audit."""
     tasks = [task_stream["source"], *task_stream["targets"]]
     rows = []
     started = perf_counter_ns()
@@ -479,14 +495,19 @@ def run_direct_control(
             "sha256": task["sha256"],
             **_result_summary(result),
         })
+    checks, audit_ns = _audit_rows(tasks, rows)
     wall_ns = perf_counter_ns() - started
     return {
         "wall_ns": wall_ns,
+        "audit_ns": audit_ns,
         "solver_calls": sum(row["solver_calls"] for row in rows),
         "memory_hits": sum(row["memory_hits"] for row in rows),
-        "verified": sum(row["status"] == "SAT_VERIFIED" for row in rows),
+        "verified": sum(item["verified"] for item in checks),
         "task_count": len(tasks),
+        "audit_passed": all(item["verified"] for item in checks),
         "rows": rows,
+        "audit": checks,
+        "scope": "fresh kernel per task; same independent certificate audit as other arms",
     }
 
 
@@ -494,7 +515,7 @@ def run_persistent_control(
     task_stream: dict[str, object],
     solver: Callable | None = None,
 ) -> dict[str, object]:
-    """Use one in-process kernel, then run the same independent certificate audit."""
+    """Use one in-process kernel, then run the common independent certificate audit."""
     tasks = [task_stream["source"], *task_stream["targets"]]
     kernel = _new_kernel(solver)
     rows = []
@@ -512,15 +533,7 @@ def run_persistent_control(
             **_result_summary(result),
         })
 
-    audit_started = perf_counter_ns()
-    checks = []
-    for task, row in zip(tasks, rows, strict=True):
-        parsed = parse(task["raw_cnf"].encode("ascii"), task["sha256"])
-        checks.append({
-            "id": task["id"],
-            "verified": _independent_witness_check(parsed, row["witness"]),
-        })
-    audit_ns = perf_counter_ns() - audit_started
+    checks, audit_ns = _audit_rows(tasks, rows)
     wall_ns = perf_counter_ns() - started
     return {
         "wall_ns": wall_ns,
@@ -630,13 +643,14 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                 "portable_chain_over_persistent_wall_ratio_median": median(
                     [chain / reuse for reuse, chain in zip(persistent_wall, chain_wall, strict=True) if reuse]
                 ),
+                "all_direct_audits_passed": all(trial["direct"]["audit_passed"] for trial in trials),
                 "all_persistent_audits_passed": all(trial["persistent"]["audit_passed"] for trial in trials),
                 "all_chain_runs_complete": all(trial["chain"]["complete"] for trial in trials),
                 "all_portable_chain_audits_passed": all(trial["chain"]["audit_passed"] for trial in trials),
             },
         }
     return {
-        "schema": "strataloop.multiround-chain-experiment.v0.2",
+        "schema": "strataloop.multiround-chain-experiment.v0.3",
         "parameters": {
             "repeats": repeats,
             "target_count": target_count,
@@ -646,7 +660,7 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
             "arms": ["direct", "persistent", "portable_chain"],
         },
         "groups": groups,
-        "scope": "synthetic related-task positive control; shared unique witness; not external generalization",
+        "scope": "synthetic related-task positive control; shared unique witness; all arms pay the same independent certificate audit; not external generalization",
         "rsi_verified": False,
     }
 
