@@ -75,8 +75,10 @@ def build_task_stream(
         raise ValueError("target_count must be in [1, 16]")
     if type(variables) is not int or not 4 <= variables <= 256:
         raise ValueError("variables must be in [4, 256]")
-    if regime not in ("all_compatible", "mixed_transfer"):
+    if regime not in ("all_compatible", "mixed_transfer", "unrelated_transfer"):
         raise ValueError("unknown transfer regime")
+    if regime == "unrelated_transfer" and target_count > (1 << variables) - 3:
+        raise ValueError("unrelated_transfer needs enough distinct non-constant assignments")
 
     rng = random.Random(seed)
     witness = [rng.randrange(2) for _ in range(variables)]
@@ -89,6 +91,7 @@ def build_task_stream(
 
     targets = []
     evaluation_labels = []
+    seen_assignments = {tuple(witness)}
     for target_index in range(target_count):
         target_witness = list(witness)
         label = "source_family"
@@ -102,6 +105,22 @@ def build_task_stream(
                 if target_index == 1
                 else "learned_family_reuse"
             )
+        elif regime == "unrelated_transfer":
+            # Every target receives a distinct non-constant assignment. This
+            # is a negative-transfer control: no prior witness should fit.
+            for _ in range(4096):
+                candidate_value = rng.randrange(1, (1 << variables) - 1)
+                candidate = [
+                    (candidate_value >> index) & 1
+                    for index in range(variables)
+                ]
+                if tuple(candidate) not in seen_assignments:
+                    target_witness = candidate
+                    break
+            else:
+                raise ValueError("could not sample a distinct unrelated assignment")
+            label = "unrelated_family_fallback"
+        seen_assignments.add(tuple(target_witness))
 
         units = [
             [index + 1 if bit else -(index + 1)]
@@ -143,6 +162,8 @@ def build_task_stream(
             "synthetic related-task positive control; targets share a unique witness"
             if regime == "all_compatible"
             else "synthetic two-family transfer stress test; evaluator labels are not task inputs"
+            if regime == "mixed_transfer"
+            else "synthetic unrelated-family negative control; each target has a distinct witness"
         ),
     }
 
@@ -525,6 +546,14 @@ def run_chain_trial(
             item["expected"] == "new_family_fallback" and item["observed"] == "memory"
             for item in expected_transfer
         ),
+        "unrelated_family_fallbacks": sum(
+            item["expected"] == "unrelated_family_fallback" and item["observed"] == "solver_fallback"
+            for item in expected_transfer
+        ),
+        "false_memory_hits_on_unrelated_family": sum(
+            item["expected"] == "unrelated_family_fallback" and item["observed"] == "memory"
+            for item in expected_transfer
+        ),
     }
 
     return {
@@ -712,7 +741,7 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
         raise ValueError("repeats must be in [1, 9]")
     groups = {}
     for seed in (1201, 1301, 1409):
-        for regime in ("all_compatible", "mixed_transfer"):
+        for regime in ("all_compatible", "mixed_transfer", "unrelated_transfer"):
             trials = []
             for repeat in range(repeats):
                 base_order = ("direct", "persistent", "chain")
@@ -744,6 +773,8 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                 "unexpected_source_family_fallbacks",
                 "missed_learned_family_reuses",
                 "false_memory_hits_on_new_family",
+                "unrelated_family_fallbacks",
+                "false_memory_hits_on_unrelated_family",
             )
             groups[f"{seed}:{regime}"] = {
                 "cohort_sha256": digest(trials[0]["task_stream"]),
@@ -781,7 +812,7 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
                 },
             }
     return {
-        "schema": "strataloop.multiround-chain-experiment.v0.4",
+        "schema": "strataloop.multiround-chain-experiment.v0.5",
         "parameters": {
             "repeats": repeats,
             "target_count": target_count,
@@ -789,10 +820,10 @@ def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> 
             "solver_budget_units_per_task": SOLVER_BUDGET,
             "conflict_budget": CONFLICT_BUDGET,
             "arms": ["direct", "persistent", "portable_chain"],
-            "regimes": ["all_compatible", "mixed_transfer"],
+            "regimes": ["all_compatible", "mixed_transfer", "unrelated_transfer"],
         },
         "groups": groups,
-        "scope": "synthetic related-task stress test; evaluator-only compatibility labels are excluded from environment inputs; all arms pay the same independent certificate audit; not external generalization",
+        "scope": "synthetic positive, mixed-transfer and unrelated-transfer controls; evaluator-only labels are excluded from environment inputs; all arms pay the same independent certificate audit; not external generalization",
         "rsi_verified": False,
     }
 
