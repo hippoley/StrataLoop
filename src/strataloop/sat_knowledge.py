@@ -17,11 +17,14 @@ MAX_PAYLOAD=1024*1024
 MAX_CANDIDATES=8
 
 class SatKnowledge:
-    def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES,min_acquisition_ns=0):
+    def __init__(self,path,solver=solve,refine=False,eviction="digest",capacity=MAX_ENTRIES,min_acquisition_ns=0,positive_fast_path=False):
         if eviction not in ("digest","lru","cost") or type(capacity) is not int or not 1<=capacity<=MAX_ENTRIES:
             raise ValueError("archive policy")
         if type(min_acquisition_ns) is not int or not 0<=min_acquisition_ns<=10**12:
             raise ValueError("minimum acquisition cost")
+        if type(positive_fast_path) is not bool:
+            raise ValueError("positive fast path")
+        self.positive_fast_path=positive_fast_path
         self.min_acquisition_ns=min_acquisition_ns
         self.eviction=eviction
         self.capacity=capacity
@@ -97,6 +100,20 @@ class SatKnowledge:
         start=perf_counter_ns()
         task=parse(raw,expected_sha256)
         n,clauses=task["n"],task["clauses"]
+        # A sufficient, directly checkable certificate, not a learned
+        # hardness prediction. Empty clauses must fail the condition.
+        if self.positive_fast_path and all(c and all(lit>0 for lit in c) for c in clauses):
+            witness=[1]*n
+            if not verify(task,witness):
+                raise ValueError("invalid direct certificate")
+            return {"schema":"strataloop.sat-knowledge.v1","status":"SAT_VERIFIED","witness":witness,
+                    "formula_sha256":digest({"n":n,"clauses":clauses}),"input_sha256":expected_sha256,
+                    "route":"direct_positive","structural_fingerprint":None,"candidates_checked":0,
+                    "candidate_truncated":False,"eviction":self.eviction,"capacity":self.capacity,
+                    "refined":False,"invalid_entries":0,"saved":False,"admission_skipped":True,
+                    "min_acquisition_ns":self.min_acquisition_ns,"lookup_ns":0,"solver_ns":0,"save_ns":0,
+                    "elapsed_ns":perf_counter_ns()-start,"solver_stats":None,
+                    "execution_authorized":False,"rsi_verified":False}
         identity=digest({"n":n,"clauses":clauses})
         fingerprint=structural_fingerprint(n,clauses)
         witness=None

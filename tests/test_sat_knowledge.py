@@ -329,3 +329,18 @@ class SatKnowledgeTests(unittest.TestCase):
         for value in (-1,True,1.5,10**12+1):
             with self.assertRaises(ValueError):
                 SatKnowledge(self.path,min_acquisition_ns=value)
+
+
+    def test_positive_direct_path_skips_lookup_and_solver(self):
+        s=SatKnowledge(self.path,self.forbidden,positive_fast_path=True)
+        r=run(s,raw([[1],[2]],3))
+        self.assertEqual(r["route"],"direct_positive")
+        self.assertEqual(r["witness"],[1,1,1])
+        self.assertEqual(r["lookup_ns"],0)
+        self.assertFalse(r["saved"])
+        self.assertFalse(r["execution_authorized"])
+
+    def test_positive_path_rejects_empty_clause_and_mixed_sign(self):
+        s=SatKnowledge(self.path,lambda task,conflicts:{"status":"UNRESOLVED","witness":None},positive_fast_path=True)
+        for clauses in ([[]],[[1,-2]]):
+            self.assertEqual(run(s,raw(clauses))["route"],"native")

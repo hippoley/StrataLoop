@@ -15,7 +15,7 @@ class EvictionEconomicsTests(unittest.TestCase):
             for m in MODES:
                 t=row["totals"][m]
                 self.assertEqual(t["verified"],len(row["trace"]))
-                self.assertEqual(t["hits"]+t["native_calls"],len(row["trace"]))
+                self.assertEqual(t["hits"]+t["native_calls"]+t["direct_calls"],len(row["trace"]))
                 self.assertEqual(t["wall_ns"],t["setup_ns"]+sum(x["wall_ns"] for x in row["records"][m]))
                 self.assertEqual(sum(t["hits_by_task"].values()),t["hits"])
                 self.assertEqual(t["solver_ns"],sum(x["solver_ns"] for x in row["records"][m]))
