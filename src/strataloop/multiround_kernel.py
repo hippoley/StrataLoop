@@ -43,12 +43,12 @@ class MultiRoundKernel:
         memory = state["memory"]
         if type(generation) is not int or generation < 0:
             raise ValueError("invalid kernel state generation")
-        if generation < len(memory) if isinstance(memory, list) else True:
+        if not isinstance(memory, list) or len(memory) > self.capacity:
+            raise ValueError("invalid kernel state memory")
+        if generation < len(memory):
             raise ValueError("kernel state generation precedes retained memory")
         if state["solver_order"] != list(self.solver_order):
             raise ValueError("kernel solver order mismatch")
-        if not isinstance(memory, list) or len(memory) > self.capacity:
-            raise ValueError("invalid kernel state memory")
         restored = []
         seen = set()
         for witness in memory:
