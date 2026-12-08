@@ -100,6 +100,42 @@ A transferred witness must be rechecked on every target; negative transfer
 must be counted, not hidden. Compare fresh, persistent-in-process, and
 export/restore modes with equal total solver and wall-time budgets.
 
+## Observed v0.4 result
+
+Source: GitHub Actions run
+[47968695634](https://github.com/hippoley/StrataLoop/actions/runs/47968695634),
+20/20 jobs successful. Three seeds, three repeats per seed, four targets per
+task stream; all three arms ran the same independent certificate audit.
+
+Across the three seed medians:
+
+| Regime | Persistent / Direct wall time | Portable chain / Direct | Portable chain / Persistent |
+| --- | ---: | ---: | ---: |
+| All-compatible | 0.793–0.798x | 1.046–1.076x | 1.326–1.355x |
+| Mixed-transfer | 0.853–0.894x | 1.133–1.176x | 1.296–1.380x |
+
+Work counts:
+- All-compatible: 5 direct solver calls versus 1 persistent/portable call;
+  all 4 target tasks reused memory.
+- Mixed-transfer: 5 direct calls versus 2 persistent/portable calls; 3 of 4
+  targets reused memory, the incompatible target fell back to the solver, and
+  a later target reused the newly learned family.
+- Across mixed-transfer trials: 2 source-family hits, 1 new-family fallback,
+  1 learned-family reuse, 0 false memory hits, and 0 missed learned-family
+  reuses.
+
+Interpretation: persistent in-process memory improved wall time on this small
+synthetic workload. Portable export/restore reduced solver calls but remained
+about 4.6–7.6% slower than direct in the all-compatible regime and 13.3–17.6%
+slower in the mixed regime. It was about 29.6–38.0% slower than persistent
+in-process memory. This is a measured hand-off cost, not a reason to remove
+artifact lineage or verification.
+
+The task stream is intentionally small and synthetic (32 variables, four
+targets, planted unique assignments). These ratios are not transferable to
+external or industrial SAT workloads. The next performance question is the
+break-even point as solver cost, target count and cross-process isolation grow.
+
 ## Reproduction
 
 ```bash
