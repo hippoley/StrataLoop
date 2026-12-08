@@ -1,0 +1,572 @@
+"""Run a real three-stage SAT hand-off through MultiRoundKernel.
+
+The workload is deliberately a related-task positive control: one source CNF
+has a planted unique witness; target CNFs retain that witness while changing
+clause order and adding redundant clauses. This tests portable state transfer,
+not external generalization or a competitive SAT frontier.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import inspect
+import json
+import random
+from statistics import median
+from time import perf_counter_ns
+from typing import Callable
+
+from .environment_chain import (
+    EnvironmentArtifact,
+    EnvironmentSpec,
+    MetricDirection,
+    StageExecution,
+    run_chain,
+)
+from .external_dimacs import parse
+from .multiround_kernel import MultiRoundKernel
+from .sat_probe import digest
+
+
+SOLVER_BUDGET = 4
+CONFLICT_BUDGET = 20000
+STATE_CAPACITY = 8
+STAGE_BUDGET_NS = 10_000_000_000
+
+
+def _sha256(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _source_digest(value: object) -> str:
+    return _sha256(inspect.getsource(value).encode("utf-8"))
+
+
+def _new_kernel(solver: Callable | None) -> MultiRoundKernel:
+    return MultiRoundKernel(capacity=STATE_CAPACITY) if solver is None else MultiRoundKernel(
+        solver=solver, capacity=STATE_CAPACITY
+    )
+
+
+def _serialize_cnf(n: int, clauses: list[list[int]]) -> bytes:
+    lines = [f"p cnf {n} {len(clauses)}"]
+    lines.extend(" ".join(str(literal) for literal in clause) + " 0" for clause in clauses)
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _task(task_id: str, raw: bytes) -> dict[str, str]:
+    return {
+        "id": task_id,
+        "raw_cnf": raw.decode("ascii"),
+        "sha256": _sha256(raw),
+    }
+
+
+def build_task_stream(seed: int, target_count: int = 4, variables: int = 32) -> dict[str, object]:
+    """Build one source and related targets without putting the witness in the task payload."""
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer")
+    if type(target_count) is not int or not 1 <= target_count <= 16:
+        raise ValueError("target_count must be in [1, 16]")
+    if type(variables) is not int or not 4 <= variables <= 256:
+        raise ValueError("variables must be in [4, 256]")
+
+    rng = random.Random(seed)
+    witness = [rng.randrange(2) for _ in range(variables)]
+    witness[0], witness[1] = 0, 1
+    units = [[index + 1 if bit else -(index + 1)] for index, bit in enumerate(witness)]
+    source = _task(f"{seed}:source", _serialize_cnf(variables, units))
+
+    targets = []
+    for target_index in range(target_count):
+        target_rng = random.Random(seed * 1009 + target_index * 9176 + 37)
+        clauses = [list(clause) for clause in units]
+        for _ in range(variables * 2):
+            indexes = target_rng.sample(range(variables), 3)
+            clauses.append([
+                index + 1 if witness[index] else -(index + 1)
+                for index in indexes
+            ])
+        target_rng.shuffle(clauses)
+        targets.append(_task(
+            f"{seed}:target:{target_index}",
+            _serialize_cnf(variables, clauses),
+        ))
+
+    return {
+        "schema": "strataloop.multiround-task-stream.v1",
+        "source": source,
+        "targets": targets,
+        "parameters": {
+            "seed": seed,
+            "target_count": target_count,
+            "variables": variables,
+            "solver_budget_units_per_task": SOLVER_BUDGET,
+            "conflict_budget": CONFLICT_BUDGET,
+        },
+        "scope": "synthetic related-task positive control; targets share a unique witness",
+    }
+
+
+def _independent_witness_check(task: dict[str, object], witness: object) -> bool:
+    """Separate certificate checker; deliberately does not call external_dimacs.verify."""
+    if not isinstance(witness, list):
+        return False
+    variable_count = task.get("n")
+    clauses = task.get("clauses")
+    if type(variable_count) is not int or not isinstance(clauses, list):
+        return False
+    if len(witness) != variable_count:
+        return False
+    if any(type(value) is not int or value not in (0, 1) for value in witness):
+        return False
+
+    for clause in clauses:
+        satisfied = False
+        for literal in clause:
+            variable_value = witness[abs(literal) - 1]
+            if (literal > 0 and variable_value == 1) or (literal < 0 and variable_value == 0):
+                satisfied = True
+                break
+        if not satisfied:
+            return False
+    return True
+
+
+def _solver_calls(result: dict[str, object]) -> int:
+    return sum(event.get("phase") == "execute" for event in result["events"])
+
+
+def _memory_hits(result: dict[str, object]) -> int:
+    return sum(
+        event.get("phase") == "probe"
+        and event.get("action") == "memory"
+        and event.get("verified") is True
+        for event in result["events"]
+    )
+
+
+def _result_summary(result: dict[str, object]) -> dict[str, object]:
+    return {
+        "schema": result["schema"],
+        "sha256": result["sha256"],
+        "status": result["status"],
+        "witness": result["witness"],
+        "events": result["events"],
+        "budget": result["budget"],
+        "remaining": result["remaining"],
+        "memory_changed": result["memory_changed"],
+        "generation": result["generation"],
+        "elapsed_ns": result["elapsed_ns"],
+        "solver_calls": _solver_calls(result),
+        "memory_hits": _memory_hits(result),
+        "execution_authorized": result["execution_authorized"],
+        "rsi_verified": result["rsi_verified"],
+    }
+
+
+def run_chain_trial(
+    task_stream: dict[str, object],
+    solver: Callable | None = None,
+) -> dict[str, object]:
+    """Run source discovery -> portable state hand-off -> independent audit."""
+    source = task_stream["source"]
+    targets = task_stream["targets"]
+    if not isinstance(source, dict) or not isinstance(targets, list) or not targets:
+        raise ValueError("invalid task stream")
+
+    source_cohort = digest([source["sha256"]])
+    target_cohort = digest([item["sha256"] for item in targets])
+    complete_cohort = digest([source["sha256"], [item["sha256"] for item in targets]])
+    kernel_revision = _source_digest(MultiRoundKernel.run)
+    state_revision = _source_digest(MultiRoundKernel.export_state)
+    restore_revision = _source_digest(MultiRoundKernel.import_state)
+    audit_revision = _source_digest(_independent_witness_check)
+
+    specs = (
+        EnvironmentSpec(
+            environment_id="sat-source-discovery",
+            domain="sat",
+            input_kind="sat-task-stream",
+            input_schema_version="v1",
+            output_kind="sat-state-handoff",
+            output_schema_version="v1",
+            metric_name="source_witness_verified",
+            baseline=0.0,
+            frontier=1.0,
+            direction=MetricDirection.HIGHER_IS_BETTER,
+            cohort_sha256=source_cohort,
+            evaluator_revision="multiround-kernel.v1",
+            grader_sha256=_source_digest(_independent_witness_check),
+            environment_revision=kernel_revision,
+            budget_ns=STAGE_BUDGET_NS,
+        ),
+        EnvironmentSpec(
+            environment_id="sat-target-transfer",
+            domain="sat",
+            input_kind="sat-state-handoff",
+            input_schema_version="v1",
+            output_kind="sat-transfer-results",
+            output_schema_version="v1",
+            metric_name="verified_target_memory_hit_rate",
+            baseline=0.0,
+            frontier=1.0,
+            direction=MetricDirection.HIGHER_IS_BETTER,
+            cohort_sha256=target_cohort,
+            evaluator_revision="multiround-kernel.v1",
+            grader_sha256=_source_digest(_independent_witness_check),
+            environment_revision=_sha256((kernel_revision + state_revision + restore_revision).encode()),
+            budget_ns=STAGE_BUDGET_NS,
+        ),
+        EnvironmentSpec(
+            environment_id="sat-independent-audit",
+            domain="sat",
+            input_kind="sat-transfer-results",
+            input_schema_version="v1",
+            output_kind="sat-audit-receipt",
+            output_schema_version="v1",
+            metric_name="independent_certificate_coverage",
+            baseline=0.0,
+            frontier=1.0,
+            direction=MetricDirection.HIGHER_IS_BETTER,
+            cohort_sha256=complete_cohort,
+            evaluator_revision="independent-cnf-audit.v1",
+            grader_sha256=audit_revision,
+            environment_revision=audit_revision,
+            budget_ns=STAGE_BUDGET_NS,
+        ),
+    )
+
+    details: dict[str, object] = {}
+    source_kernel = _new_kernel(solver)
+    transfer_kernel = _new_kernel(solver)
+
+    def execute(spec: EnvironmentSpec, payload: dict[str, object]) -> StageExecution:
+        if spec.environment_id == "sat-source-discovery":
+            task = payload["source"]
+            result = source_kernel.run(
+                task["raw_cnf"].encode("ascii"),
+                task["sha256"],
+                budget=SOLVER_BUDGET,
+                conflicts=CONFLICT_BUDGET,
+            )
+            valid = result["status"] == "SAT_VERIFIED" and isinstance(result["witness"], list)
+            details["source_result"] = _result_summary(result)
+            if not valid:
+                return StageExecution(
+                    output_payload=None,
+                    metric_value=0.0,
+                    cost_ns=result["elapsed_ns"],
+                    deliverable_valid=False,
+                    failure_reason="source task did not produce a verified SAT witness",
+                )
+            output = {
+                "source": task,
+                "targets": payload["targets"],
+                "source_result": _result_summary(result),
+                "kernel_state": source_kernel.export_state(),
+                "task_stream_schema": payload["schema"],
+            }
+            return StageExecution(output, 1.0, result["elapsed_ns"])
+
+        if spec.environment_id == "sat-target-transfer":
+            source_task = payload["source"]
+            source_result = payload["source_result"]
+            source_parsed = parse(source_task["raw_cnf"].encode("ascii"), source_task["sha256"])
+            state = payload["kernel_state"]
+            source_witness = source_result["witness"]
+            # Verify the state payload against the source task before restoring it.
+            state_witnesses = state.get("memory") if isinstance(state, dict) else None
+            state_valid = (
+                isinstance(state_witnesses, list)
+                and bool(state_witnesses)
+                and all(_independent_witness_check(source_parsed, witness) for witness in state_witnesses)
+                and source_witness in state_witnesses
+                and state.get("generation") == source_result["generation"]
+            )
+            if not state_valid:
+                return StageExecution(
+                    output_payload=None,
+                    metric_value=0.0,
+                    cost_ns=0,
+                    deliverable_valid=False,
+                    failure_reason="portable state does not match independently verified source evidence",
+                )
+            transfer_kernel.import_state(state)
+            rows = []
+            total_cost = 0
+            for target in payload["targets"]:
+                result = transfer_kernel.run(
+                    target["raw_cnf"].encode("ascii"),
+                    target["sha256"],
+                    budget=SOLVER_BUDGET,
+                    conflicts=CONFLICT_BUDGET,
+                )
+                row = {
+                    "id": target["id"],
+                    "sha256": target["sha256"],
+                    **_result_summary(result),
+                }
+                rows.append(row)
+                total_cost += result["elapsed_ns"]
+
+            hit_count = sum(row["memory_hits"] == 1 for row in rows)
+            success = (
+                len(rows) == len(payload["targets"])
+                and all(row["status"] == "SAT_VERIFIED" for row in rows)
+                and all(row["memory_hits"] == 1 for row in rows)
+                and all(row["solver_calls"] == 0 for row in rows)
+            )
+            output = {
+                "source": source_task,
+                "targets": payload["targets"],
+                "source_result": source_result,
+                "target_results": rows,
+                "kernel_state": transfer_kernel.export_state(),
+                "transfer_summary": {
+                    "target_count": len(rows),
+                    "memory_hits": hit_count,
+                    "solver_calls": sum(row["solver_calls"] for row in rows),
+                    "generation": transfer_kernel.generation,
+                },
+            }
+            details["target_results"] = rows
+            return StageExecution(
+                output,
+                hit_count / len(rows) if rows else 0.0,
+                total_cost,
+                deliverable_valid=success,
+                failure_reason=None if success else "one or more targets did not reuse a verified witness",
+            )
+
+        if spec.environment_id == "sat-independent-audit":
+            source_task = payload["source"]
+            targets = payload["targets"]
+            source_result = payload["source_result"]
+            target_results = payload["target_results"]
+            started = perf_counter_ns()
+            source_parsed = parse(source_task["raw_cnf"].encode("ascii"), source_task["sha256"])
+            source_valid = _independent_witness_check(source_parsed, source_result["witness"])
+            target_checks = []
+            for target, result in zip(targets, target_results, strict=True):
+                parsed = parse(target["raw_cnf"].encode("ascii"), target["sha256"])
+                valid = _independent_witness_check(parsed, result["witness"])
+                target_checks.append({
+                    "id": target["id"],
+                    "sha256": target["sha256"],
+                    "verified": valid,
+                    "same_witness_as_source": result["witness"] == source_result["witness"],
+                    "memory_hit": result["memory_hits"] == 1,
+                    "solver_calls": result["solver_calls"],
+                })
+            all_valid = (
+                source_valid
+                and len(target_checks) == len(targets)
+                and all(item["verified"] for item in target_checks)
+                and all(item["same_witness_as_source"] for item in target_checks)
+                and all(item["memory_hit"] and item["solver_calls"] == 0 for item in target_checks)
+            )
+            elapsed = perf_counter_ns() - started
+            audit = {
+                "schema": "strataloop.multiround-independent-audit.v1",
+                "source_verified": source_valid,
+                "target_checks": target_checks,
+                "verified_count": sum(item["verified"] for item in target_checks) + int(source_valid),
+                "task_count": len(targets) + 1,
+                "all_memory_hits": all(item["memory_hit"] for item in target_checks),
+                "no_target_solver_calls": all(item["solver_calls"] == 0 for item in target_checks),
+                "passed": all_valid,
+                "grader_sha256": audit_revision,
+                "scope": "independent verifier implementation on the same synthetic related-task cohort",
+            }
+            details["audit"] = audit
+            return StageExecution(
+                audit,
+                audit["verified_count"] / audit["task_count"],
+                elapsed,
+                deliverable_valid=all_valid,
+                failure_reason=None if all_valid else "independent audit rejected a transfer or certificate",
+            )
+
+        raise ValueError(f"unknown environment: {spec.environment_id}")
+
+    initial = EnvironmentArtifact.create(
+        artifact_id=f"sat-stream:{task_stream['parameters']['seed']}",
+        kind="sat-task-stream",
+        schema_version="v1",
+        producer_environment="multiround-chain-fixture",
+        payload=task_stream,
+    )
+    started = perf_counter_ns()
+    receipt = run_chain(
+        f"multiround-chain:{task_stream['parameters']['seed']}",
+        specs,
+        initial,
+        execute,
+    )
+    wall_ns = perf_counter_ns() - started
+
+    return {
+        "complete": receipt.complete,
+        "total_cost_ns": receipt.total_cost_ns,
+        "wall_ns": wall_ns,
+        "final_artifact_sha256": receipt.final_artifact_sha256,
+        "solver_calls": (
+            int(details.get("source_result", {}).get("solver_calls", 0))
+            + sum(row["solver_calls"] for row in details.get("target_results", []))
+        ),
+        "memory_hits": sum(row["memory_hits"] for row in details.get("target_results", [])),
+        "audit_passed": bool(details.get("audit", {}).get("passed", False)),
+        "source_result": details.get("source_result"),
+        "target_results": details.get("target_results", []),
+        "audit": details.get("audit"),
+        "stages": [
+            {
+                "environment_id": stage.environment_id,
+                "status": stage.status.value,
+                "metric_name": stage.metric_name,
+                "metric_value": stage.metric_value,
+                "frontier_score": stage.frontier_score,
+                "cost_ns": stage.cost_ns,
+                "input_artifact_sha256": stage.input_artifact_sha256,
+                "output_artifact_sha256": stage.output_artifact_sha256,
+                "cohort_sha256": stage.cohort_sha256,
+                "evaluator_revision": stage.evaluator_revision,
+                "grader_sha256": stage.grader_sha256,
+                "reason": stage.reason,
+            }
+            for stage in receipt.stages
+        ],
+        "rsi_verified": False,
+    }
+
+
+def run_direct_control(
+    task_stream: dict[str, object],
+    solver: Callable | None = None,
+) -> dict[str, object]:
+    """Solve source and every target independently with empty per-task memory."""
+    tasks = [task_stream["source"], *task_stream["targets"]]
+    rows = []
+    started = perf_counter_ns()
+    for task in tasks:
+        kernel = _new_kernel(solver)
+        result = kernel.run(
+            task["raw_cnf"].encode("ascii"),
+            task["sha256"],
+            budget=SOLVER_BUDGET,
+            conflicts=CONFLICT_BUDGET,
+        )
+        rows.append({
+            "id": task["id"],
+            "sha256": task["sha256"],
+            **_result_summary(result),
+        })
+    wall_ns = perf_counter_ns() - started
+    return {
+        "wall_ns": wall_ns,
+        "solver_calls": sum(row["solver_calls"] for row in rows),
+        "memory_hits": sum(row["memory_hits"] for row in rows),
+        "verified": sum(row["status"] == "SAT_VERIFIED" for row in rows),
+        "task_count": len(tasks),
+        "rows": rows,
+    }
+
+
+def run_trial(
+    seed: int,
+    target_count: int = 4,
+    variables: int = 32,
+    solver: Callable | None = None,
+    chain_first: bool = False,
+) -> dict[str, object]:
+    task_stream = build_task_stream(seed, target_count, variables)
+    if chain_first:
+        chain = run_chain_trial(task_stream, solver)
+        direct = run_direct_control(task_stream, solver)
+    else:
+        direct = run_direct_control(task_stream, solver)
+        chain = run_chain_trial(task_stream, solver)
+    return {
+        "seed": seed,
+        "task_stream": task_stream,
+        "direct": direct,
+        "chain": chain,
+        "comparison": {
+            "direct_solver_calls": direct["solver_calls"],
+            "chain_solver_calls": chain["solver_calls"],
+            "solver_calls_saved": direct["solver_calls"] - chain["solver_calls"],
+            "direct_wall_ns": direct["wall_ns"],
+            "chain_wall_ns": chain["wall_ns"],
+            "wall_time_ratio_chain_over_direct": (
+                chain["wall_ns"] / direct["wall_ns"] if direct["wall_ns"] else None
+            ),
+            "chain_complete": chain["complete"],
+            "audit_passed": chain["audit_passed"],
+        },
+    }
+
+
+def experiment(repeats: int = 3, target_count: int = 4, variables: int = 32) -> dict[str, object]:
+    if type(repeats) is not int or not 1 <= repeats <= 9:
+        raise ValueError("repeats must be in [1, 9]")
+    groups = {}
+    for seed in (1201, 1301, 1409):
+        trials = [
+            run_trial(
+                seed,
+                target_count,
+                variables,
+                chain_first=(repeat % 2 == 1),
+            )
+            for repeat in range(repeats)
+        ]
+        direct_calls = [trial["direct"]["solver_calls"] for trial in trials]
+        chain_calls = [trial["chain"]["solver_calls"] for trial in trials]
+        direct_wall = [trial["direct"]["wall_ns"] for trial in trials]
+        chain_wall = [trial["chain"]["wall_ns"] for trial in trials]
+        groups[str(seed)] = {
+            "cohort_sha256": digest(trials[0]["task_stream"]),
+            "task_stream": trials[0]["task_stream"],
+            "trials": trials,
+            "summary": {
+                "direct_solver_calls_median": median(direct_calls),
+                "chain_solver_calls_median": median(chain_calls),
+                "solver_calls_saved_median": median(
+                    [direct - chained for direct, chained in zip(direct_calls, chain_calls, strict=True)]
+                ),
+                "direct_wall_ns_median": median(direct_wall),
+                "chain_wall_ns_median": median(chain_wall),
+                "wall_time_ratio_chain_over_direct_median": median(
+                    [chained / direct for direct, chained in zip(direct_wall, chain_wall, strict=True) if direct]
+                ),
+                "all_chain_runs_complete": all(trial["chain"]["complete"] for trial in trials),
+                "all_independent_audits_passed": all(trial["chain"]["audit_passed"] for trial in trials),
+            },
+        }
+    return {
+        "schema": "strataloop.multiround-chain-experiment.v0.1",
+        "parameters": {
+            "repeats": repeats,
+            "target_count": target_count,
+            "variables": variables,
+            "solver_budget_units_per_task": SOLVER_BUDGET,
+            "conflict_budget": CONFLICT_BUDGET,
+        },
+        "groups": groups,
+        "scope": "synthetic related-task positive control; shared unique witness; not external generalization",
+        "rsi_verified": False,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--targets", type=int, default=4)
+    parser.add_argument("--variables", type=int, default=32)
+    args = parser.parse_args()
+    print(json.dumps(experiment(args.repeats, args.targets, args.variables), sort_keys=True, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
