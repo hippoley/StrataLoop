@@ -142,7 +142,7 @@ class EnvironmentChainTests(unittest.TestCase):
         self.assertEqual(calls, ["first"])
         self.assertEqual(result.stages[0].status, StageStatus.BUDGET_EXCEEDED)
         self.assertIsNone(result.stages[0].output_artifact_sha256)
-        self.assertEqual(result.final_artifact_sha256, self.seed.payload_sha256)
+        self.assertEqual(result.final_artifact_sha256, self.seed.artifact_sha256)
 
     def test_invalid_deliverable_stops_chain(self):
         stages = (
@@ -170,6 +170,42 @@ class EnvironmentChainTests(unittest.TestCase):
             )
             self.assertEqual(result.stages[0].status, StageStatus.INVALID_METRIC)
             self.assertFalse(result.complete)
+
+
+    def test_artifact_digest_binds_envelope_metadata_and_parent(self):
+        first = EnvironmentArtifact.create(
+            artifact_id="same-payload-a",
+            kind="seed",
+            schema_version="v1",
+            producer_environment="fixture-a",
+            payload={"same": "bytes"},
+        )
+        second = EnvironmentArtifact.create(
+            artifact_id="same-payload-b",
+            kind="other-kind",
+            schema_version="v2",
+            producer_environment="fixture-b",
+            payload={"same": "bytes"},
+        )
+        self.assertEqual(first.payload_sha256, second.payload_sha256)
+        self.assertNotEqual(first.artifact_sha256, second.artifact_sha256)
+        child_a = EnvironmentArtifact.create(
+            artifact_id="child",
+            kind="candidate",
+            schema_version="v1",
+            producer_environment="stage",
+            payload={"candidate": 1},
+            parent_sha256=first.artifact_sha256,
+        )
+        child_b = EnvironmentArtifact.create(
+            artifact_id="child",
+            kind="candidate",
+            schema_version="v1",
+            producer_environment="stage",
+            payload={"candidate": 1},
+            parent_sha256=second.artifact_sha256,
+        )
+        self.assertNotEqual(child_a.artifact_sha256, child_b.artifact_sha256)
 
     def test_mutated_or_invalid_artifact_digest_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
@@ -227,7 +263,7 @@ class EnvironmentChainTests(unittest.TestCase):
         self.assertEqual(len(result.branches), 3)
         self.assertEqual(
             {branch.stages[0].input_artifact_sha256 for branch in result.branches},
-            {framework.payload_sha256},
+            {framework.artifact_sha256},
         )
         self.assertEqual(
             {branch.stages[0].domain for branch in result.branches},
