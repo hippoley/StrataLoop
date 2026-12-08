@@ -62,7 +62,7 @@ class MetaTaskFanoutTests(unittest.TestCase):
         )
         self.assertEqual(agent["source_probe_id"], "nluslot-public-dev-probe-002")
         self.assertEqual(agent["decision"], "accept")
-        self.assertEqual(agent["scope"], "reported_metrics_only")
+        self.assertEqual(agent["scope"], "baseline_bytes_bound_reported_metrics_only")
         self.assertFalse(agent["production_promoted"])
 
 
