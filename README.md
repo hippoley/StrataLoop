@@ -32,7 +32,8 @@ the normal fallback path.
 A three-stage experiment connects the existing kernel to the environment-chain
 contract: source discovery, state hand-off to related target tasks, and a separate
 certificate audit. It compares fresh-kernel direct execution, persistent in-process
-memory, and portable export/restore. CI runs the experiment and archives its raw report.
+memory, and portable export/restore; all three arms pay the same independent
+certificate-audit cost. CI runs the experiment and archives its raw report.
 
 The current workload is a synthetic related-task positive control with a shared
 unique witness. It tests whether the portable hand-off works; it is not evidence
