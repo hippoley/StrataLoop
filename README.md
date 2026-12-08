@@ -35,9 +35,11 @@ certificate audit. It compares fresh-kernel direct execution, persistent in-proc
 memory, and portable export/restore over both all-compatible and mixed-transfer
 cohorts; all three arms pay the same independent certificate-audit cost. CI runs the experiment and archives its raw report.
 
-The current workload is a synthetic related-task positive control with a shared
-unique witness. It tests whether the portable hand-off works; it is not evidence
-of external generalization, a harder SAT frontier, or RSI.
+The workload includes an all-compatible positive control and a mixed-transfer
+stress test. In the latter, an incompatible memory candidate must be rejected,
+the solver must recover, and a later task must be able to reuse the newly learned
+family. These synthetic tests are not evidence of external generalization, a
+harder SAT frontier, or RSI.
 
 See [the experiment protocol](docs/RSI-MULTIROUND-CHAIN-EXPERIMENT.md).
 
