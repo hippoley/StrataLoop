@@ -67,12 +67,13 @@ The v0.2 experiment added a persistent control and memory-first probe order, but
 still retained that audit asymmetry. Version v0.3 corrected the comparison: all three arms ran the same independent
 certificate audit and charged it to wall time. Version v0.4 adds a mixed
 compatibility cohort to measure negative-transfer rejection and fallback
-recovery. Only v0.3/v0.4 timing results with matching audit scope should be
-used for comparative conclusions.
+recovery. Version v0.5 adds a fully unrelated-family negative control, where
+no source or prior target witness should transfer. Only versions with matching
+audit scope should be used for comparative conclusions.
 
 ## Cohort design and limits
 
-Two regimes are now evaluated:
+Three regimes are now evaluated:
 
 - **All-compatible positive control** — every target retains the source's unique
   assignment while permuting clauses and adding redundant constraints.
@@ -81,12 +82,17 @@ Two regimes are now evaluated:
   and a later target from that second family should reuse the newly learned
   witness. Evaluator-only compatibility labels are kept outside the environment
   artifact and are used only for post-hoc diagnosis.
+- **Unrelated-transfer negative control** — every target receives a distinct,
+  non-constant satisfying assignment, different from the source and every other
+  target. No remembered witness should pass; each target must use solver
+  fallback. This checks false-positive memory reuse and bounded-memory pressure.
+  Expected-family labels remain outside the environment artifact.
 
 The hidden assignments and expected compatibility labels are not included in
 the environment task payloads or supplied to the solver. Labels are retained
-only by the outer evaluator for post-hoc diagnostics. These are **synthetic
-related-task controls**. They establish whether portable state hand-off,
-negative-transfer rejection and fallback learning work.
+only by the outer evaluator for post-hoc diagnostics. These are **synthetic controlled-transfer tasks**, not external task-family
+samples. They establish whether portable state hand-off, negative-transfer
+rejection, fallback learning and false-positive rejection work.
 They do not establish:
 - generalization to unrelated SAT instances;
 - performance on a difficult external SATLIB or industrial corpus;
@@ -135,6 +141,15 @@ The task stream is intentionally small and synthetic (32 variables, four
 targets, planted unique assignments). These ratios are not transferable to
 external or industrial SAT workloads. The next performance question is the
 break-even point as solver cost, target count and cross-process isolation grow.
+
+## v0.5 unrelated-transfer negative control
+
+The v0.5 CI run adds a third regime in which source and target tasks have
+distinct non-constant satisfying assignments. The expected result is zero
+memory hits across targets, with solver fallback on every target and successful
+independent certificate audits. This is a negative control for unsafe or
+over-eager reuse, not evidence of generalization. Results are pending the
+corresponding CI artifact and digest audit.
 
 ## Reproduction
 
