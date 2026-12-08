@@ -50,17 +50,19 @@ The report includes:
 - solver invocation counts;
 - memory-hit counts;
 - task and certificate completion;
+- the same independent certificate audit in all arms;
 - direct, persistent and portable-chain wall-clock time;
 - the portable hand-off overhead relative to persistent in-process memory;
 - per-stage elapsed cost and artifact lineage;
 - independent audit outcomes.
 
 Solver-call reduction is a work-count observation, not proof of lower end-to-end
-latency. The first v0.1 run reduced solver calls from five to one, but portable
-handoff was 1.48–1.53x slower than direct execution on this deliberately easy
-positive control. That negative result motivated the persistent control and
-memory-first probe order in v0.2. The report deliberately exposes wall time
-rather than assuming that fewer solver calls always means a faster system.
+latency. The initial v0.1 comparison showed fewer solver calls but omitted the
+same independent audit from the direct arm; it was not a fair latency comparison.
+The v0.2 experiment added a persistent control and memory-first probe order, but
+still retained that audit asymmetry. Version v0.3 corrects the comparison: all
+three arms now run the same independent certificate audit and charge it to
+wall time. Only v0.3 timing results should be used for comparative conclusions.
 
 ## Cohort design and limits
 
