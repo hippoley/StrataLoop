@@ -122,3 +122,24 @@ class RuntimeTests(unittest.TestCase):
         result=k.prospective_step(*raw(2,[[1]]))
         self.assertEqual(result["status"],"INCUMBENT_CHANGED")
         self.assertIsNone(k.pending)
+
+
+    def test_completed_study_retains_review_without_authorizing_rule(self):
+        k=PerceptionRuntime()
+        challenger=PerceptionRuntime()
+        challenger.rule={"constant":True}
+        k.pending={"challenger":challenger,"incumbent":None,"blocked":set(),
+                   "remaining":1,"horizon":1,"net_ns":-10**9,"study_ns":10**9,
+                   "evidence_key":"test","ledger":[],"budget":4,"conflicts":20000}
+        with self.assertRaises(ValueError):
+            k.prospective_step(*raw(2,[[1]]),budget=3)
+        result=k.prospective_step(*raw(2,[[1]]))
+        review=result["review"]
+        self.assertEqual(review["candidate_rule"],{"constant":True})
+        self.assertEqual(len(review["observations"]),1)
+        self.assertEqual(review["observations"][0]["input_sha256"],raw(2,[[1]])[1])
+        self.assertFalse(review["execution_authorized"])
+        self.assertFalse(review["timing_authenticated"])
+        self.assertIsNone(k.rule)
+        self.assertIsNone(k.pending)
+        self.assertEqual(k.last_review,review)

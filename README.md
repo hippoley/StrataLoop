@@ -8,6 +8,13 @@ StrataLoop routes agent failures to the cheapest learning mechanism that can act
 
 It is not another agent framework, prompt optimizer, memory layer, or RL trainer. StrataLoop is the control plane *between* them.
 
+## Infrastructure position and review gates
+
+See [the 2026-12-10 user-story audit](docs/INFRASTRUCTURE-AUDIT-2026-12-10.md).
+The candidate infrastructure boundary is independent improvement-evidence
+consumption, not another general-purpose optimizer. This is a hypothesis,
+not an external adoption or standards-conformance claim.
+
 ## Current research map
 
 StrataLoop retains its original learning-control-plane mission while testing

@@ -24,6 +24,7 @@ class PerceptionRuntime:
         self.last_study=None
         self.shadow_total_ns=0
         self.pending=None
+        self.last_review=None
         self.kernel=MultiRoundKernel(solver,adaptive=True)
         self.rows=[]
         self.rule=None
@@ -162,7 +163,8 @@ class PerceptionRuntime:
             challenger.rule=deepcopy(candidate)
             self.pending={"challenger":challenger,"incumbent":deepcopy(self.rule),
                           "blocked":blocked,"remaining":horizon,"horizon":horizon,
-                          "net_ns":-study_ns,"study_ns":study_ns,"evidence_key":study}
+                          "net_ns":-study_ns,"study_ns":study_ns,"evidence_key":study,
+                          "ledger":[],"budget":budget,"conflicts":conflicts}
         promoted=False
         return {"schema":"strataloop.perception-runtime.v1","status":"PROSPECTIVE_PENDING" if eligible else "REJECTED",
                 "promoted":promoted,"evidence":evidence,"verified":counts,
@@ -186,12 +188,15 @@ class PerceptionRuntime:
         if self.rule!=p["incumbent"]:
             self.pending=None
             return {"status":"INCUMBENT_CHANGED","promoted":False,"rsi_verified":False}
+        if ("budget" in p and budget!=p["budget"]) or ("conflicts" in p and conflicts!=p["conflicts"]):
+            raise ValueError("prospective budget changed")
         task=parse(raw,sha)
         key=identity(task)
         if key in p["blocked"]:
             raise ValueError("reused prospective input")
         p["blocked"].add(key)
         candidate=p["challenger"]
+        frozen_rule=deepcopy(candidate.rule)
         results={}
         costs={}
         order=(("baseline",self),("candidate",candidate))
@@ -214,12 +219,26 @@ class PerceptionRuntime:
         # evaluation overhead is not concealed as realized savings.
         final=p["remaining"]==0
         eligible=complete and stable and final and p["net_ns"]>0
+        ledger=p.setdefault("ledger",[])
+        ledger.append({"input_sha256":sha,"baseline_ns":costs["baseline"],
+                       "candidate_ns":costs["candidate"],"complete":complete,"stable":stable})
         status="PROSPECTIVE_PENDING"
         if not complete or not stable or final:
             self.pending=None
             status="ELIGIBLE_FOR_REVIEW" if eligible else "REJECTED"
+            # Retain a review artifact even after clearing the live trial.
+            # Reported timings are not authenticated; this is not a portable
+            # proof or permission to install the rule.
+            self.last_review={"schema":"strataloop.prospective-review.v1",
+                              "study_key":p["evidence_key"],"candidate_rule":frozen_rule,
+                              "incumbent_rule":deepcopy(p["incumbent"]),
+                              "horizon":p["horizon"],"study_ns":p["study_ns"],
+                              "estimated_net_ns":p["net_ns"],"observations":deepcopy(ledger),
+                              "status":status,"timing_authenticated":False,
+                              "execution_authorized":False,"rsi_verified":False}
         return {"status":status,"promoted":False,"eligible_for_review":eligible,
                 "remaining":p["remaining"],"estimated_net_ns":p["net_ns"],
+                "review":deepcopy(self.last_review) if self.pending is None else None,
                 "paired_cost_ns":costs,"actual_pair_cost_ns":sum(costs.values()),
                 "incumbent_result":results["baseline"],"candidate_result":results["candidate"],
                 "execution_authorized":False,"rsi_verified":False}
