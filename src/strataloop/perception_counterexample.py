@@ -63,7 +63,7 @@ def search(rule,seeds,excluded=(),budget=16):
             "counterexamples":sum(p["counterexample"] for p in probes),
             "exhaustive":False}
 
-def evolve(training,validation,audit,rounds=2,budget=8):
+def evolve(training,validation,audit,rounds=2,budget=8,extra_excluded=()):
     if type(rounds) is not int or not 1<=rounds<=4:
         raise ValueError("rounds")
     if type(budget) is not int or not 1<=budget<=16:
@@ -79,7 +79,7 @@ def evolve(training,validation,audit,rounds=2,budget=8):
     initial=refine(pool,validation)["rule"]
     rule=initial
     history=[]
-    excluded=ids[1]|ids[2]
+    excluded=ids[1]|ids[2]|set(extra_excluded)
     for _ in range(rounds):
         result=search(rule,pool[:64],excluded,budget)
         new=[p["observation"] for p in result["probes"]]

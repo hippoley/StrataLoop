@@ -41,3 +41,38 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("research_ns",result)
         self.assertFalse(result["rsi_verified"])
         self.assertEqual(k.research_attempts,1)
+
+
+    def test_shadow_probe_exposes_wrong_skip_and_rolls_back(self):
+        k=PerceptionRuntime(shadow_interval=1)
+        k.rule={"constant":False}
+        r=k.run(*raw(2,[[1]]),budget=3)
+        self.assertTrue(r["shadow_probe"])
+        self.assertTrue(r["rolled_back"])
+        self.assertIsNone(k.rule)
+        self.assertEqual(k.rollbacks,1)
+        self.assertTrue(k.rows[0]["label"])
+        self.assertEqual(r["shadow_total_ns"],r["shadow_ns"])
+        self.assertEqual(r["status"],"SAT_VERIFIED")
+
+    def test_research_dedup_and_fork_isolation(self):
+        k=PerceptionRuntime()
+        k.rows=[row(2,[[1,2]]),row(2,[[-1,-2]])]
+        k.kernel.memory=[[1,0]]
+        fork=k._fork()
+        fork.memory[0][0]=0
+        self.assertEqual(k.kernel.memory,[[1,0]])
+        k.last_study=k._study_key()
+        result=k.investigate([row(3,[[1]])],[row(4,[[1]])],[raw(5,[[1]])])
+        self.assertEqual(result["status"],"NO_NEW_EVIDENCE")
+        self.assertEqual(k.research_attempts,0)
+
+    def test_deployment_exclusion_is_preserved_in_active_search(self):
+        from strataloop.perception_counterexample import evolve,identity
+        train=[row(2,[[1,2]]),row(2,[[-1,-2]])]
+        val=[row(3,[[1]])]
+        audit=[row(4,[[1]])]
+        held=identity(row(2,[[1,2],[]])["task"])
+        r=evolve(train,val,audit,extra_excluded=[held])
+        for h in r["history"]:
+            self.assertNotIn(held,[identity(p["observation"]["task"]) for p in h["search"]["probes"]])
