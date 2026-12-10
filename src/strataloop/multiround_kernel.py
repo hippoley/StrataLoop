@@ -46,7 +46,7 @@ class MultiRoundKernel:
         self.statistics[key]=(a+1,h+int(success),t+max(1,min(cost,10**12)))
         self.policy_updates+=1
 
-    def run(self,raw,sha,budget=4,conflicts=20000):
+    def run(self,raw,sha,budget=4,conflicts=20000,probe_rule=None):
         if type(budget) is not int or not 0<=budget<=64:
             raise ValueError("budget")
         if type(conflicts) is not int or not 1<=conflicts<=1000000:
@@ -61,6 +61,10 @@ class MultiRoundKernel:
         # Initial perception: dimensions and known candidates. Every later
         # observation is from a real attempt, not invented confidence.
         candidates=[("constant_one",[1]*n),("constant_zero",[0]*n)]
+        if probe_rule is not None:
+            from .perception_frontier import predict
+            if not predict(probe_rule,task):
+                candidates=candidates[1:]
         candidates.extend(("memory",list(w)) for w in reversed(self.memory) if len(w)==n)
         scope=self._scope(task)
         seen=set()
