@@ -44,7 +44,9 @@ class RuntimeTests(unittest.TestCase):
 
 
     def test_shadow_probe_exposes_wrong_skip_and_rolls_back(self):
-        k=PerceptionRuntime(shadow_interval=1)
+        def solver(task,conflicts,solver_name):
+            return {"status":"SAT_VERIFIED","witness":[1,0]}
+        k=PerceptionRuntime(solver,shadow_interval=1)
         k.rule={"constant":False}
         r=k.run(*raw(2,[[1]]),budget=3)
         self.assertTrue(r["shadow_probe"])
@@ -76,3 +78,20 @@ class RuntimeTests(unittest.TestCase):
         r=evolve(train,val,audit,extra_excluded=[held])
         for h in r["history"]:
             self.assertNotIn(held,[identity(p["observation"]["task"]) for p in h["search"]["probes"]])
+
+
+    def test_repeated_study_accounts_for_full_runtime_and_rejects_unpaid_cost(self):
+        def solver(task,conflicts,solver_name):
+            return {"status":"UNRESOLVED","witness":None}
+        k=PerceptionRuntime(solver,shadow_interval=1)
+        k.rows=[row(2,[[1,2]]),row(2,[[-1,-2]])]
+        result=k.investigate([row(3,[[1,3]]),row(3,[[-1,-3]])],
+                             [row(4,[[1,4]]),row(4,[[-1,-4]])],
+                             [raw(5,[[1,5]]),raw(5,[[-1,-5]])])
+        self.assertEqual(len(result["trials"]),3)
+        self.assertGreaterEqual(result["study_total_ns"],result["research_ns"])
+        self.assertFalse(result["promoted"])
+        self.assertIsNone(k.rule)
+        for trial in result["trials"]:
+            self.assertIn("shadow_ns",trial)
+            self.assertIn("candidate_rollbacks",trial)
