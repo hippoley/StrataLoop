@@ -95,3 +95,30 @@ class RuntimeTests(unittest.TestCase):
         for trial in result["trials"]:
             self.assertIn("shadow_ns",trial)
             self.assertIn("candidate_rollbacks",trial)
+
+
+    def test_prospective_ledger_rejects_reuse_and_never_auto_promotes(self):
+        from strataloop.perception_counterexample import identity
+        k=PerceptionRuntime()
+        candidate=PerceptionRuntime()
+        candidate.rule={"constant":True}
+        k.pending={"challenger":candidate,"incumbent":None,
+                   "blocked":{identity(row(2,[[1]])["task"])},
+                   "remaining":1,"horizon":1,"net_ns":-1000000000,
+                   "study_ns":1000000000,"evidence_key":"test"}
+        with self.assertRaises(ValueError):
+            k.prospective_step(*raw(2,[[1]]))
+        result=k.prospective_step(*raw(2,[[2]]))
+        self.assertEqual(result["remaining"],0)
+        self.assertFalse(result["promoted"])
+        self.assertFalse(result["rsi_verified"])
+        self.assertIsNone(k.rule)
+        self.assertIsNone(k.pending)
+
+    def test_prospective_incumbent_change_invalidates_study(self):
+        k=PerceptionRuntime()
+        k.pending={"incumbent":None}
+        k.rule={"constant":True}
+        result=k.prospective_step(*raw(2,[[1]]))
+        self.assertEqual(result["status"],"INCUMBENT_CHANGED")
+        self.assertIsNone(k.pending)

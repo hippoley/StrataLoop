@@ -23,6 +23,7 @@ class PerceptionRuntime:
         self.rollbacks=0
         self.last_study=None
         self.shadow_total_ns=0
+        self.pending=None
         self.kernel=MultiRoundKernel(solver,adaptive=True)
         self.rows=[]
         self.rule=None
@@ -80,13 +81,17 @@ class PerceptionRuntime:
             setattr(k,name,deepcopy(getattr(self.kernel,name)))
         return k
 
-    def investigate(self,validation,audit,deployment,budget=4,conflicts=20000,repeats=3):
+    def investigate(self,validation,audit,deployment,budget=4,conflicts=20000,repeats=3,horizon=32):
         """Explicit research boundary; paired fresh kernels, no holdout reuse.
 
         One study is bounded to 16 deployment inputs. Promotion requires
         full verified coverage and pays for research plus candidate audit.
         Not a wall-clock guarantee or an RSI proof.
         """
+        if type(horizon) is not int or not 1<=horizon<=128:
+            raise ValueError("prospective horizon")
+        if self.pending is not None:
+            return {"status":"PROSPECTIVE_PENDING","promoted":False,"rsi_verified":False}
         if type(repeats) is not int or not 3<=repeats<=5:
             raise ValueError("comparison repeats")
         if not 1<=len(deployment)<=16:
@@ -139,24 +144,82 @@ class PerceptionRuntime:
                            "shadow_ns":{name:k.shadow_total_ns for name,k in arms.items()},
                            "saving_ns":totals["baseline"]-totals["candidate"]})
         complete=all(t["complete"] for t in trials)
-        # Charge the entire study (including all trial executions and setup),
-        # against a conservative single-cohort saving. No speculative future
-        # amortization or multiplying the same holdout into new evidence.
         study_ns=perf_counter_ns()-start
         net=min(t["saving_ns"] for t in trials)-study_ns if complete else None
         totals={name:median(t["deployment_ns"][name] for t in trials) for name in ("baseline","candidate")}
         counts={name:min(t["verified"][name] for t in trials) for name in ("baseline","candidate")}
-        # This strict realized-cost gate cannot promote from a study which
-        # has not yet paid for itself. Future prospective deployment savings
-        # require a separate, precommitted amortization protocol.
-        promoted=complete and evidence["final_errors"]==0 and all(t["candidate_rollbacks"]==0 for t in trials) and net>0
-        if promoted:
-            self.rule=deepcopy(candidate)
-            self.last_study=self._study_key()
-        return {"schema":"strataloop.perception-runtime.v1","status":"PROMOTED_IN_SCOPE" if promoted else "REJECTED",
+        eligible=complete and evidence["final_errors"]==0 and all(t["candidate_rollbacks"]==0 and t["saving_ns"]>0 for t in trials)
+        # The study buys evidence, not deployment savings. Do not count any
+        # comparison cohort toward the prospective ledger.
+        if eligible:
+            blocked=reserved|set(ids)
+            for h in evidence["history"]:
+                blocked.update(identity(p["observation"]["task"]) for p in h["search"]["probes"])
+            challenger=PerceptionRuntime(self.solver,self.shadow_interval)
+            challenger.kernel=self._fork()
+            challenger.rows=deepcopy(self.rows)
+            challenger.tasks=self.tasks
+            challenger.rule=deepcopy(candidate)
+            self.pending={"challenger":challenger,"incumbent":deepcopy(self.rule),
+                          "blocked":blocked,"remaining":horizon,"horizon":horizon,
+                          "net_ns":-study_ns,"study_ns":study_ns,"evidence_key":study}
+        promoted=False
+        return {"schema":"strataloop.perception-runtime.v1","status":"PROSPECTIVE_PENDING" if eligible else "REJECTED",
                 "promoted":promoted,"evidence":evidence,"verified":counts,
                 "deployment_ns":totals,"research_ns":research_ns,"net_ns":net if complete else None,
                 "study_total_ns":study_ns,"prior_shadow_ns":self.shadow_total_ns,
-                "trials":trials,"comparison_repeats":repeats,
-                "comparison_scope":"paired full runtime state; conservative single-cohort saving minus entire study cost",
+                "trials":trials,"comparison_repeats":repeats,"prospective_horizon":horizon,
+                "comparison_scope":"paired screening only; no screening savings credited toward prospective ledger",
+                "execution_authorized":False,"rsi_verified":False}
+
+
+    def prospective_step(self,raw,sha,budget=4,conflicts=20000):
+        """One previously unseen input; incumbent remains the live result.
+
+        Paired counterfactual timings estimate deployment economics; the extra
+        shadow execution is separately reported as actual evaluation overhead.
+        No production savings or recursive improvement are asserted.
+        """
+        p=self.pending
+        if p is None:
+            raise ValueError("no prospective study")
+        if self.rule!=p["incumbent"]:
+            self.pending=None
+            return {"status":"INCUMBENT_CHANGED","promoted":False,"rsi_verified":False}
+        task=parse(raw,sha)
+        key=identity(task)
+        if key in p["blocked"]:
+            raise ValueError("reused prospective input")
+        p["blocked"].add(key)
+        candidate=p["challenger"]
+        results={}
+        costs={}
+        order=(("baseline",self),("candidate",candidate))
+        if p["remaining"]%2:
+            order=order[::-1]
+        for name,arm in order:
+            tick=perf_counter_ns()
+            result=arm.run(raw,sha,budget,conflicts)
+            if result["status"]=="SAT_VERIFIED" and not verify(task,result["witness"]):
+                self.pending=None
+                raise ValueError("invalid prospective certificate")
+            results[name]=result
+            costs[name]=perf_counter_ns()-tick
+        p["remaining"]-=1
+        complete=all(x["status"]=="SAT_VERIFIED" for x in results.values())
+        stable=not any(x["rolled_back"] for x in results.values())
+        if complete and stable:
+            p["net_ns"]+=costs["baseline"]-costs["candidate"]
+        # This ledger estimates alternative-path savings. Actual parallel
+        # evaluation overhead is not concealed as realized savings.
+        final=p["remaining"]==0
+        eligible=complete and stable and final and p["net_ns"]>0
+        status="PROSPECTIVE_PENDING"
+        if not complete or not stable or final:
+            self.pending=None
+            status="ELIGIBLE_FOR_REVIEW" if eligible else "REJECTED"
+        return {"status":status,"promoted":False,"eligible_for_review":eligible,
+                "remaining":p["remaining"],"estimated_net_ns":p["net_ns"],
+                "paired_cost_ns":costs,"actual_pair_cost_ns":sum(costs.values()),
+                "incumbent_result":results["baseline"],"candidate_result":results["candidate"],
                 "execution_authorized":False,"rsi_verified":False}
