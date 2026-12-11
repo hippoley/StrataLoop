@@ -43,3 +43,21 @@ Synthetic controls are not evidence of net benefit.
 Prior art: https://satcompetition.github.io/2026/rules.html and
 https://satcompetition.github.io/2026/output.html. Reuse existing proof
 checkers for future UNSAT support, not a new proof calculus.
+
+## Runtime export boundary
+
+A fresh pending study can bind consumer-supplied policy bytes using
+`PerceptionRuntime.bind_consumer_policy(policy_raw)`. It validates the
+study, rules, costs, horizon and ordered input list before the first step.
+Binding is optional for compatibility with historical experiments; an
+unbound study is not a consumer-preregistered experiment. This API does
+not establish who authored the policy or when it was independently
+committed. At terminal completion `prospective_step` returns both
+`review` and `certificates`, retaining independent copies in memory.
+The certificates are actual runtime witnesses, not generated from the
+completion flag. The consumer rechecks raw input and both witnesses.
+The end-to-end unit test injects a pending study and deliberately charges
+a large synthetic study cost to exercise a negative result; it does not
+demonstrate discovery, screening eligibility, positive economics or RSI.
+Persistent storage, external policy provenance and actual eligible
+research-to-deployment experiments remain open.

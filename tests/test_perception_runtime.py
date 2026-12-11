@@ -143,3 +143,43 @@ class RuntimeTests(unittest.TestCase):
         self.assertIsNone(k.rule)
         self.assertIsNone(k.pending)
         self.assertEqual(k.last_review,review)
+
+
+    def test_runtime_export_consumed_without_solver_or_fabricated_certificates(self):
+        import json
+        from strataloop.prospective_sat_review import audit
+        def solver(task,conflicts,solver_name):
+            raise AssertionError("constant witness should resolve both arms")
+        k=PerceptionRuntime(solver)
+        candidate=PerceptionRuntime(solver)
+        candidate.rule={"constant":True}
+        a,sha=raw(2,[[1]])
+        b,sha2=raw(2,[[2]])
+        study="a"*64
+        # Inject a frozen study to test the export boundary, not research
+        # eligibility or a positive economic result.
+        k.pending={"challenger":candidate,"incumbent":None,"blocked":set(),
+                   "remaining":2,"horizon":2,"net_ns":-10**15,
+                   "study_ns":10**15,"evidence_key":study,"ledger":[],
+                   "budget":4,"conflicts":20000}
+        policy={"schema":"strataloop.prospective-policy.v1","study_key":study,
+                "horizon":2,"input_sha256":[sha,sha2],"study_ns":10**15,
+                "candidate_rule":{"constant":True},"incumbent_rule":None}
+        policy_raw=json.dumps(policy).encode()
+        k.bind_consumer_policy(policy_raw)
+        with self.assertRaises(ValueError):
+            k.bind_consumer_policy(policy_raw)
+        with self.assertRaises(ValueError):
+            k.prospective_step(b,sha2)
+        self.assertIsNone(k.prospective_step(a,sha)["certificates"])
+        end=k.prospective_step(b,sha2)
+        result=audit(policy_raw,json.dumps(end["review"]).encode(),
+                     json.dumps(end["certificates"]).encode(),{sha:a,sha2:b})
+        self.assertEqual(result["decision"],"rejected")
+        self.assertEqual(result["verified_witnesses"],4)
+        self.assertFalse(result["execution_authorized"])
+        self.assertIsNone(k.rule)
+        end["certificates"]["pairs"][0]["candidate_witness"]=[0,0]
+        self.assertEqual(audit(policy_raw,json.dumps(end["review"]).encode(),
+                         json.dumps(end["certificates"]).encode(),{sha:a,sha2:b})["decision"],"invalid")
+        self.assertEqual(k.last_certificates["pairs"][0]["candidate_witness"],[1,1])

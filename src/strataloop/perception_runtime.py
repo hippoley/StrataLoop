@@ -25,6 +25,7 @@ class PerceptionRuntime:
         self.shadow_total_ns=0
         self.pending=None
         self.last_review=None
+        self.last_certificates=None
         self.kernel=MultiRoundKernel(solver,adaptive=True)
         self.rows=[]
         self.rule=None
@@ -175,6 +176,35 @@ class PerceptionRuntime:
                 "execution_authorized":False,"rsi_verified":False}
 
 
+    def bind_consumer_policy(self,policy_raw):
+        """Bind a separately supplied ordered manifest before the first step.
+
+        This checks consistency, not the identity or independence of its owner.
+        """
+        from .bound_evidence import decode
+        from .prospective_review import fields,digest,integer
+        p=self.pending
+        if p is None or p["remaining"]!=p["horizon"] or "policy" in p:
+            raise ValueError("policy binding requires a fresh study")
+        policy=decode(policy_raw)
+        fields(policy,"schema study_key horizon input_sha256 study_ns candidate_rule incumbent_rule")
+        if policy["schema"]!="strataloop.prospective-policy.v1":
+            raise ValueError("policy schema")
+        digest(policy["study_key"])
+        integer(policy["horizon"],1,128)
+        integer(policy["study_ns"],1,10**15)
+        expected={"study_key":p["evidence_key"],"horizon":p["horizon"],
+                  "study_ns":p["study_ns"],"candidate_rule":p["challenger"].rule,
+                  "incumbent_rule":p["incumbent"]}
+        for k,v in expected.items():
+            if json.dumps(policy[k],sort_keys=True)!=json.dumps(v,sort_keys=True):
+                raise ValueError("policy binding: "+k)
+        ids=policy["input_sha256"]
+        if type(ids) is not list or len(ids)!=p["horizon"] or len(set(digest(x) for x in ids))!=len(ids):
+            raise ValueError("policy inputs")
+        p["policy"]=tuple(ids)
+        return hashlib.sha256(policy_raw).hexdigest()
+
     def prospective_step(self,raw,sha,budget=4,conflicts=20000):
         """One previously unseen input; incumbent remains the live result.
 
@@ -190,6 +220,8 @@ class PerceptionRuntime:
             return {"status":"INCUMBENT_CHANGED","promoted":False,"rsi_verified":False}
         if ("budget" in p and budget!=p["budget"]) or ("conflicts" in p and conflicts!=p["conflicts"]):
             raise ValueError("prospective budget changed")
+        if "policy" in p and sha!=p["policy"][p["horizon"]-p["remaining"]]:
+            raise ValueError("unexpected consumer input")
         task=parse(raw,sha)
         key=identity(task)
         if key in p["blocked"]:
@@ -222,6 +254,10 @@ class PerceptionRuntime:
         ledger=p.setdefault("ledger",[])
         ledger.append({"input_sha256":sha,"baseline_ns":costs["baseline"],
                        "candidate_ns":costs["candidate"],"complete":complete,"stable":stable})
+        pairs=p.setdefault("certificate_pairs",[])
+        pairs.append({"input_sha256":sha,
+                      "baseline_witness":deepcopy(results["baseline"]["witness"]),
+                      "candidate_witness":deepcopy(results["candidate"]["witness"])})
         status="PROSPECTIVE_PENDING"
         if not complete or not stable or final:
             self.pending=None
@@ -236,9 +272,12 @@ class PerceptionRuntime:
                               "estimated_net_ns":p["net_ns"],"observations":deepcopy(ledger),
                               "status":status,"timing_authenticated":False,
                               "execution_authorized":False,"rsi_verified":False}
+            self.last_certificates={"schema":"strataloop.prospective-sat-certificates.v1",
+                                    "study_key":p["evidence_key"],"pairs":deepcopy(pairs)}
         return {"status":status,"promoted":False,"eligible_for_review":eligible,
                 "remaining":p["remaining"],"estimated_net_ns":p["net_ns"],
                 "review":deepcopy(self.last_review) if self.pending is None else None,
+                "certificates":deepcopy(self.last_certificates) if self.pending is None else None,
                 "paired_cost_ns":costs,"actual_pair_cost_ns":sum(costs.values()),
                 "incumbent_result":results["baseline"],"candidate_result":results["candidate"],
                 "execution_authorized":False,"rsi_verified":False}
