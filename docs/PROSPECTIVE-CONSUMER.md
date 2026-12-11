@@ -24,3 +24,22 @@ OpenTelemetry GenAI evaluation events already carry evaluator scores
 This module neither replaces them nor claims conformance. Next gate:
 consumer-owned preregistration, actual raw inputs and paired certificates,
 then an independent external reproduction. US-04 and US-12E/F remain open.
+
+## SAT certificate replay extension
+
+`python -m strataloop.prospective_sat_review --policy policy.json --review review.json --certificates certificates.json --inputs cnf-directory`
+
+Each consumer-pinned input is named by its SHA-256 plus .cnf. Certificate
+document schema strataloop.prospective-sat-certificates.v1 contains study_key
+and ordered pairs (input_sha256, baseline_witness, candidate_witness).
+Each witness is a complete 0/1 assignment or null for no certificate.
+The existing DIMACS verifier checks both arms; a producer's completion flag
+must match certificate coverage. Exact clause-multiset duplicates are rejected.
+Timing, stability, actual policy execution and training-set disjointness
+remain unauthenticated. No UNSAT proof support or general equivalence claim.
+Runtime certificate export and independently frozen consumer policy remain open.
+Synthetic controls are not evidence of net benefit.
+
+Prior art: https://satcompetition.github.io/2026/rules.html and
+https://satcompetition.github.io/2026/output.html. Reuse existing proof
+checkers for future UNSAT support, not a new proof calculus.
