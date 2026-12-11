@@ -72,6 +72,43 @@ def check(policy_raw,review_raw):
     except (ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:
         return {**result,"decision":"invalid","reason":str(exc)}
 
+def check_wire(policy_raw,review_raw):
+    """Restricted canonical ASCII safe-integer profile for interoperability.
+
+    Not RFC 8785 or the unrestricted legacy JSON interface.
+    """
+    def checked(raw):
+        if type(raw) is not bytes or len(raw)>1000000 or any(b<32 or b>126 for b in raw):
+            raise ValueError("wire bytes")
+        value=decode(raw)
+        def bounded(x,depth=0):
+            if depth>32:
+                raise ValueError("wire depth")
+            if type(x) is int and abs(x)>2**53-1:
+                raise ValueError("wire integer")
+            if type(x) is float:
+                raise ValueError("wire float")
+            if type(x) is str and any(not 32<=ord(c)<=126 for c in x):
+                raise ValueError("wire string")
+            if type(x) is list:
+                for item in x:
+                    bounded(item,depth+1)
+            if type(x) is dict:
+                for key,item in x.items():
+                    bounded(key,depth+1)
+                    bounded(item,depth+1)
+        bounded(value)
+        if json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode("ascii")!=raw:
+            raise ValueError("noncanonical wire")
+    try:
+        checked(policy_raw)
+        checked(review_raw)
+    except (ValueError,TypeError,OverflowError,RecursionError) as exc:
+        return {"decision":"invalid","reason":str(exc),"scope":"reported_arithmetic_only",
+                "timing_authenticated":False,"execution_authorized":False,"rsi_verified":False}
+    return check(policy_raw,review_raw)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--policy",required=True)

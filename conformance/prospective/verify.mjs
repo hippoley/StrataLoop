@@ -37,3 +37,33 @@ export function verify(p,r){
 const vectors=JSON.parse(readFileSync(new URL('./vectors.json',import.meta.url),'utf8'));
 for(const v of vectors)assert.deepEqual(verify(v.policy,v.review),v.expected,v.name);
 console.log('Prospective parsed arithmetic conformance:',vectors.length,'vectors passed');
+
+/** Restricted canonical ASCII wire profile, not arbitrary JSON or RFC 8785.
+ * Round-trip equality rejects duplicate keys, alternate number spellings,
+ * whitespace and reordered fields. Bound nesting before recursive encoding.
+ */
+function decodeWire(raw){
+  require(Buffer.isBuffer(raw)&&raw.length<=1000000&&raw.every(b=>b>=32&&b<=126));
+  const s=raw.toString('ascii'),v=JSON.parse(s);
+  function bounded(x,depth=0){
+    require(depth<=32);
+    if(typeof x==='number')require(Number.isSafeInteger(x));
+    else if(typeof x==='string')require(/^[\x20-\x7e]*$/.test(x));
+    else if(x!==null&&typeof x==='object'){
+      for(const k of Object.keys(x)){
+        require(/^[\x20-\x7e]*$/.test(k));
+        bounded(x[k],depth+1);
+      }
+    }
+  }
+  bounded(v);
+  require(canon(v)===s);
+  return v;
+}
+export function verifyWire(policy,review){
+  try{return verify(decodeWire(policy),decodeWire(review));}
+  catch{return {decision:'invalid'};}
+}
+const wire=JSON.parse(readFileSync(new URL('./wire-vectors.json',import.meta.url),'utf8'));
+for(const v of wire)assert.deepEqual(verifyWire(Buffer.from(v.policy,'utf8'),Buffer.from(v.review,'utf8')),v.expected,v.name);
+console.log('Prospective canonical wire conformance:',wire.length,'vectors passed');
