@@ -85,6 +85,8 @@ jobs:
       - run: python -m unittest discover -s tests -p test_scoped_conformance.py -v
       - run: python -m unittest discover -s tests -p test_scoped_wire.py -v
       - run: node conformance/scoped_sat/verify.mjs
+      - run: python -m unittest discover -s tests -p test_prospective_conformance.py -v
+      - run: node conformance/prospective/verify.mjs
 
   meta-selection:
     runs-on: ubuntu-latest
