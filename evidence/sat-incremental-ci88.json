@@ -1,0 +1,93 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "5f36e896ab063983000829bb52c8a6b73092bf92",
+    "run_id": 46825134599,
+    "job_id": 143268232309,
+    "artifact_id": 15578080590,
+    "artifact_zip_sha256": "64f4ea54edf18d2d12faeabd2417a3c7941131a13d265245a4777b2c5f457dea",
+    "source": "CI job log; archive contents not independently downloaded"
+  },
+  "python_sat": "1.8.dev30",
+  "seed": 31,
+  "instances_per_regime": 64,
+  "repeats": 3,
+  "raw_ns": {
+    "drift": {
+      "fresh": [
+        4790864,
+        4641486,
+        4737796
+      ],
+      "incremental": [
+        2101804,
+        2105751,
+        2077759
+      ],
+      "incremental_cache": [
+        2901037,
+        2942664,
+        2937855
+      ]
+    },
+    "independent": {
+      "fresh": [
+        2806390,
+        2709498,
+        2935310
+      ],
+      "incremental": [
+        2829242,
+        2761987,
+        6220854
+      ],
+      "incremental_cache": [
+        2827969,
+        2735868,
+        2814385
+      ]
+    },
+    "stable": {
+      "fresh": [
+        5118947,
+        4672743,
+        4621598
+      ],
+      "incremental": [
+        2121942,
+        2147198,
+        2115099
+      ],
+      "incremental_cache": [
+        2316374,
+        2302489,
+        2325982
+      ]
+    }
+  },
+  "solver_calls_per_trial": {
+    "stable": {
+      "fresh": 64,
+      "incremental": 64,
+      "incremental_cache": 4
+    },
+    "drift": {
+      "fresh": 64,
+      "incremental": 64,
+      "incremental_cache": 64
+    },
+    "independent": {
+      "fresh": 64,
+      "incremental": 64,
+      "incremental_cache": 64
+    }
+  },
+  "decision": "do_not_promote_original_cache_implementation",
+  "limits": [
+    "synthetic calibration only",
+    "three trials on one runner",
+    "original cache hit path checks witness twice",
+    "not an independent replay",
+    "wall time excludes generation and serialization"
+  ]
+}

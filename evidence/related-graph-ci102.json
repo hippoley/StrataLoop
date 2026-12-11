@@ -1,0 +1,82 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "6ef302e0577ff0b5e4931109153389a4bd6b46dc",
+    "run_id": 47010898048,
+    "job_id": 143928160617,
+    "artifact_id": 15673879118,
+    "artifact_zip_sha256": "545116a5096050a93ab83cd627ab942884fbc7a91180d321ecb0622932471730",
+    "scope": "CI log; archive not independently downloaded"
+  },
+  "columns": [
+    "fresh_sat",
+    "native",
+    "reuse",
+    "repair"
+  ],
+  "median_ns": {
+    "stable:5101": [
+      12335923,
+      19142387,
+      2416580,
+      2288324.5
+    ],
+    "stable:5209": [
+      12955476.5,
+      21901463.5,
+      2310134,
+      2366329.5
+    ],
+    "stable:5303": [
+      13560801,
+      15898606.5,
+      1448704.5,
+      1458352.5
+    ],
+    "drift:5101": [
+      12717716,
+      18609666,
+      15081955.5,
+      5658127.5
+    ],
+    "drift:5209": [
+      16056622.5,
+      18106558.5,
+      13999257.5,
+      4943768.5
+    ],
+    "drift:5303": [
+      12574838.5,
+      18137271.5,
+      4566742,
+      4687132.5
+    ],
+    "independent:5101": [
+      12604794.5,
+      16730821,
+      16762134.5,
+      18047868.5
+    ],
+    "independent:5209": [
+      13005570,
+      17333700.5,
+      17366236,
+      18411415
+    ],
+    "independent:5303": [
+      12669951.5,
+      18506037.5,
+      18623071.5,
+      19839301
+    ]
+  },
+  "completed": 4608,
+  "decision": "retain_conditional_reuse_and_repair_as_baselines_not_promotion",
+  "limits": [
+    "synthetic planted graphs",
+    "no native incremental SAT comparator",
+    "simple Python DSATUR",
+    "post-hoc best strategy not deployable",
+    "no independent replay"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "f5cf92d7d09c5daed9753cc0c0577a74f1d0a6b8",
+    "run_id": 46859717199,
+    "job_id": 143385464729,
+    "artifact_id": 15592188047,
+    "scope": "CI job log, archive not independently downloaded"
+  },
+  "groups": {
+    "701": {
+      "adaptive": {
+        "total_ns": 32749006,
+        "audit_ns": 14965160
+      },
+      "fixed": {
+        "total_ns": 40054693,
+        "audit_ns": 8135428
+      }
+    },
+    "809": {
+      "adaptive": {
+        "total_ns": 34251453,
+        "audit_ns": 10035893
+      },
+      "fixed": {
+        "total_ns": 36514837,
+        "audit_ns": 7771167
+      }
+    },
+    "907": {
+      "adaptive": {
+        "total_ns": 18859941,
+        "audit_ns": 9218151
+      },
+      "fixed": {
+        "total_ns": 19441133,
+        "audit_ns": 16539493
+      }
+    }
+  },
+  "decision": "do_not_promote_single_run_meta_selection",
+  "limits": [
+    "single trial per seed",
+    "planted SAT",
+    "audit regressions on two seeds"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "strataloop.observed-ci-summary.v0.1",
+  "source": {
+    "revision": "6f7dd4aeaea56fd0382515a003b576654b3d13f7",
+    "run_id": 46834470310,
+    "job_id": 143299388737,
+    "artifact_id": 15581931539,
+    "artifact_zip_sha256": "491027a08fd278b5d91b137f7443a3086c84bac048524e8c46d39bb9eee33916",
+    "scope": "observed CI logs, archive not downloaded"
+  },
+  "median_ns": {
+    "101": {
+      "native": 7655613.5,
+      "always_cache": 8296903.5,
+      "same_assumptions": 6478334,
+      "online": 6809714.5
+    },
+    "203": {
+      "native": 7864803.5,
+      "always_cache": 8350408.5,
+      "same_assumptions": 6512443.5,
+      "online": 6824201
+    },
+    "307": {
+      "native": 7882985,
+      "always_cache": 8389877,
+      "same_assumptions": 6621365,
+      "online": 6852818.5
+    }
+  },
+  "hits": {
+    "101": 91,
+    "203": 97,
+    "307": 96
+  },
+  "online_attempts": {
+    "101": 102,
+    "203": 110,
+    "307": 107
+  },
+  "decision": "reject_current_online_policy_keep_simple_heuristic_as_baseline",
+  "limits": [
+    "synthetic disjoint assumptions",
+    "8 repeated timings per seed",
+    "not external heldout"
+  ]
+}

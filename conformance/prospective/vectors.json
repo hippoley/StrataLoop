@@ -1,0 +1,860 @@
+[
+  {
+    "name": "positive_synthetic",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "review_eligible",
+      "recomputed_net_ns": 10
+    }
+  },
+  {
+    "name": "negative",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 30,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 30,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": -10,
+      "status": "REJECTED",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "rejected",
+      "recomputed_net_ns": -10
+    }
+  },
+  {
+    "name": "zero",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 20,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 20,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 0,
+      "status": "REJECTED",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "rejected",
+      "recomputed_net_ns": 0
+    }
+  },
+  {
+    "name": "early_failure",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": -10,
+      "status": "REJECTED",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": false,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "rejected",
+      "recomputed_net_ns": -10
+    }
+  },
+  {
+    "name": "forged_profit",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 100,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "changed_cost",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 1,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "wrong_rule",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": false
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "duplicate_manifest",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "wrong_order",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "missing_row",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "boolean_cost",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": true,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "negative_cost",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": -1,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "continuation_after_failure",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": false
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "unsupported_authority",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": true,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "unsupported_rsi",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": true,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "extra_field",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 10,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ],
+      "extra": 1
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "unsafe_integer_summary_outside_profile",
+    "policy": {
+      "schema": "strataloop.prospective-policy.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "input_sha256": [
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ],
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null
+    },
+    "review": {
+      "schema": "strataloop.prospective-review.v1",
+      "study_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "horizon": 2,
+      "study_ns": 10,
+      "candidate_rule": {
+        "constant": true
+      },
+      "incumbent_rule": null,
+      "estimated_net_ns": 9007199254740992,
+      "status": "ELIGIBLE_FOR_REVIEW",
+      "timing_authenticated": false,
+      "execution_authorized": false,
+      "rsi_verified": false,
+      "observations": [
+        {
+          "input_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        },
+        {
+          "input_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "baseline_ns": 20,
+          "candidate_ns": 10,
+          "complete": true,
+          "stable": true
+        }
+      ]
+    },
+    "expected": {
+      "decision": "invalid"
+    }
+  }
+]

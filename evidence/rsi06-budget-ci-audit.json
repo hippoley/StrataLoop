@@ -1,0 +1,47 @@
+{
+  "schema": "strataloop.rsi06-budget-audit.v0.1",
+  "revision": "cb5ea5805b38d69466a73e65e70424903f95edcb",
+  "run_id": 47054094604,
+  "artifact_id": 15694480903,
+  "zip_sha256": "b9c28e5692e0f20c09d33ebf33714559d156eefdb798b11d6473bb17acd7dbcf",
+  "audit": {
+    "digest_matched": true,
+    "verified_certificates": 10080,
+    "deployment_certificates": 6912,
+    "calibration_certificates": 3168,
+    "median_total_ns_recomputed": true
+  },
+  "groups": {
+    "8311": {
+      "direct": 111028306.5,
+      "inherited": 138842101.5,
+      "fixed_cadence": 129791128.5,
+      "adaptive_budget": 187250357.5
+    },
+    "8321": {
+      "direct": 102843019,
+      "inherited": 132682811.5,
+      "fixed_cadence": 118535362.5,
+      "adaptive_budget": 173727124.5
+    },
+    "8331": {
+      "direct": 101174567.5,
+      "inherited": 121251139.5,
+      "fixed_cadence": 113628988.5,
+      "adaptive_budget": 162185979.5
+    }
+  },
+  "adaptive_probe_counts": [
+    36,
+    36,
+    36,
+    36
+  ],
+  "decision": "REJECT_PROMOTION",
+  "limits": [
+    "synthetic planted SAT",
+    "reported timing not remeasured",
+    "same-owner offline verification",
+    "no RSI proof"
+  ]
+}

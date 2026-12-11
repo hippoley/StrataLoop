@@ -1,0 +1,25 @@
+{
+  "schema": "strataloop.evidence.v0.1",
+  "baseline": {
+    "cohort": "demo-cohort",
+    "evaluator": "demo-eval",
+    "revision": "baseline",
+    "predictions": "demo-a",
+    "count": 10,
+    "metrics": {
+      "cost": 10,
+      "correctness": 1
+    }
+  },
+  "candidate": {
+    "cohort": "demo-cohort",
+    "evaluator": "demo-eval",
+    "revision": "candidate",
+    "predictions": "demo-b",
+    "count": 10,
+    "metrics": {
+      "cost": 8,
+      "correctness": 1
+    }
+  }
+}

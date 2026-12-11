@@ -8,6 +8,86 @@ StrataLoop routes agent failures to the cheapest learning mechanism that can act
 
 It is not another agent framework, prompt optimizer, memory layer, or RL trainer. StrataLoop is the control plane *between* them.
 
+## Infrastructure position and review gates
+
+See [the 2026-12-10 user-story audit](docs/INFRASTRUCTURE-AUDIT-2026-12-10.md).
+The candidate infrastructure boundary is independent improvement-evidence
+consumption, not another general-purpose optimizer. This is a hypothesis,
+not an external adoption or standards-conformance claim.
+
+## Current research map
+
+StrataLoop retains its original learning-control-plane mission while testing
+a lower-level mechanism: **verifiable computational knowledge transfer**.
+These are related research tracks, not yet a unified production runtime.
+
+| Track | Implemented research capability | Unresolved boundary |
+| --- | --- | --- |
+| Agent learning control | Failure triage, layer routing, replay and promotion gates | Production trajectories and provider-backed learning |
+| Computational knowledge | SAT/graph witnesses, exact verification, bounded structural mapping and solver fallback | Persistent retrieval, mixed-family generalization |
+| Improvement economics | Paired baselines, acquisition costs, completion and regression diagnostics | Independent reproduction and lifecycle net gains |
+
+### Persistent SAT knowledge prototype
+
+```bash
+pip install -e '.[sat]'
+python -m strataloop.sat_knowledge input.cnf --sha256 "$EXPECTED_SHA256" --db knowledge.db
+```
+
+Run again against the same database with the original or a re-encoded
+formula. The local cache checks exact identity first, then at most eight
+same-dimension, same-fingerprint candidates, then falls back to the native solver. Every
+returned SAT witness is independently checked. Native results may be cached;
+structural aliases are not persisted. `SatKnowledge.revoke_formula(identity)`
+creates a local exact-formula tombstone, blocks re-caching, and rechecks
+revocation before reuse. This is distinct from scoped receipt revocation;
+pre-existing aliases from older versions have no lineage metadata and are
+not covered by a source tombstone. The fingerprint-schema migration deliberately clears older archive rows while retaining local revocation tombstones. Rebuild the cache from native solves. This is a bounded local
+prototype; no distributed authority, learned policy, or lifecycle savings
+claim is made.
+
+### Reproduce the current SAT research
+
+Install the optional SAT backend and supply a trusted DIMACS file and its SHA-256:
+
+```bash
+pip install -e '.[sat]'
+python -m strataloop.external_dimacs input.cnf --sha256 "$EXPECTED_SHA256"
+python -m strataloop.sat_encoding_economics input.cnf --sha256 "$EXPECTED_SHA256"
+```
+
+The second command measures re-encoded targets against fixed solvers,
+exact reuse, known and discovered mappings, and serial solver portfolios.
+An optional independently sourced miss CNF can be provided with
+`--miss-cnf` and `--miss-sha256`. SAT witnesses are verified; solver-reported
+UNSAT is not independently certified.
+
+[CI 47490786124](https://github.com/hippoley/StrataLoop/actions/runs/47490786124)
+recorded 8/8 completed targets for discovered mapping and the expanded
+portfolio, with cold batch times of 349.76 ms and 1268.58 ms respectively.
+The source acquisition cost (150.55 ms) is included in the former.
+Six targets are re-encodings of one source, and two are from another CNF.
+This is a single runner observation, not independent reproduction.
+Conflict budgets are backend requests and can overshoot; the expanded
+portfolio has a larger requested allowance. Known mapping excludes
+mapping acquisition. The result is not a strict equal-budget comparison,
+a cross-family result, a production recommendation, or proof of RSI.
+
+The next research gate is persistent cross-process retrieval with full
+acquisition and verification cost, difficult same-dimension misses,
+and independent reproduction. Logical equivalence alone never licenses
+transfer of historical timing or policy claims.
+
+## Research status (development PR #1)
+
+See the [research ledger](docs/RESEARCH-LEDGER-2026-12-03.md) for verified CI observations, rejected learning strategies, remaining user stories and reproducibility limits. No recursive self-improvement claim is established. See [cross-repository research consumption](docs/US-12E-AECI-CONSUMER.md) for the same-owner offline AECI probe. For consumer-owned baseline binding, see [portable evidence v0.2](docs/BOUND-EVIDENCE-v0.2.md); for certificate-derived correctness metrics see [graph replay](docs/GRAPH-REPLAY-v0.1.md). The current experimental direction is cost-aware learning on NP workloads, with independently checked certificates.
+
+## Scoped witness transfer (US-12G)
+
+The core now includes `strataloop.witness_transfer.Graph` and `transfer(source, target, witness, mapping)`. The mapping is a caller-supplied source-to-target bijection. Both source and target certificates are checked; malformed mappings, invalid witnesses and conflicting constraints are rejected. A rejected transfer is not an UNSAT result. This dependency-free primitive does not discover mappings or establish net cost savings, external adoption or RSI.
+
+Run its regression suite with `python -m unittest discover -s tests -p test_witness_transfer.py -v`. The earlier cross-language experiments remain separate research artifacts pending repository integration and replay.
+
 ## The question StrataLoop asks
 
 Most self-improving stacks assume the learning mechanism in advance:

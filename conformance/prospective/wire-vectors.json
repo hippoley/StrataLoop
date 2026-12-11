@@ -1,0 +1,83 @@
+[
+  {
+    "name": "canonical_positive",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "review_eligible",
+      "recomputed_net_ns": 10
+    }
+  },
+  {
+    "name": "duplicate_key",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":1,\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "float_integer",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2.0,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "exponent_integer",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2e0,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "whitespace",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10} ",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "negative_zero",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":-0,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "escaped_duplicate_key",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":1,\"\\u0068orizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "noncanonical_key_order",
+    "policy": "{\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"horizon\":2,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"study_ns\":10,\"candidate_rule\":{\"constant\":true},\"incumbent_rule\":null}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "unsafe_integer",
+    "policy": "{\"candidate_rule\":{\"constant\":true},\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":9007199254740993,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  },
+  {
+    "name": "nested_duplicate",
+    "policy": "{\"candidate_rule\":{\"constant\":false,\"constant\":true},\"horizon\":2,\"incumbent_rule\":null,\"input_sha256\":[\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"],\"schema\":\"strataloop.prospective-policy.v1\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10}",
+    "review": "{\"candidate_rule\":{\"constant\":true},\"estimated_net_ns\":10,\"execution_authorized\":false,\"horizon\":2,\"incumbent_rule\":null,\"observations\":[{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"stable\":true},{\"baseline_ns\":20,\"candidate_ns\":10,\"complete\":true,\"input_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"stable\":true}],\"rsi_verified\":false,\"schema\":\"strataloop.prospective-review.v1\",\"status\":\"ELIGIBLE_FOR_REVIEW\",\"study_key\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"study_ns\":10,\"timing_authenticated\":false}",
+    "expected": {
+      "decision": "invalid"
+    }
+  }
+]

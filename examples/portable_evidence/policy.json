@@ -1,0 +1,20 @@
+{
+  "schema": "strataloop.policy.v0.1",
+  "cohort": "demo-cohort",
+  "evaluator": "demo-eval",
+  "count": 10,
+  "targets": [
+    {
+      "metric": "cost",
+      "direction": "lower_is_better",
+      "threshold": 1
+    }
+  ],
+  "guards": [
+    {
+      "metric": "correctness",
+      "direction": "higher_is_better",
+      "threshold": 0
+    }
+  ]
+}

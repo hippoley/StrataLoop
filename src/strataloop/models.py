@@ -2,7 +2,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from math import isfinite
 from typing import Mapping, Sequence
+
+
+def _valid_resource(value: object) -> bool:
+    try:
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and value >= 0
+    except OverflowError:
+        return False
+
+
+def _bounded_resource(value: float | int | None, limit: float | int | None) -> bool:
+    if limit is not None and not _valid_resource(limit):
+        return False
+    if value is None:
+        return limit is None
+    return _valid_resource(value) and (limit is None or value <= limit)
 
 
 class ImprovementKind(str, Enum):
@@ -132,6 +148,10 @@ class ImprovementProposal:
 
     def runtime_feasible(self, budget: Budget) -> bool:
         b = split_budget(budget).runtime
+        if not all(_valid_resource(v) for v in (self.context_tokens, self.latency_ms, self.runtime_ram_mb, b.max_context_tokens, b.max_latency_ms, b.max_ram_mb)):
+            return False
+        if not _bounded_resource(self.runtime_energy_mj, b.max_energy_mj):
+            return False
         if self.context_tokens > b.max_context_tokens:
             return False
         if self.latency_ms > b.max_latency_ms:
@@ -150,6 +170,14 @@ class ImprovementProposal:
 
     def adaptation_feasible(self, budget: Budget) -> bool:
         b = split_budget(budget).adaptation
+        if not _bounded_resource(self.adaptation_cost_usd, b.max_cost_usd):
+            return False
+        if not all(_bounded_resource(value, limit) for value, limit in (
+            (self.adaptation_metric_calls, b.max_metric_calls),
+            (self.adaptation_wall_time_s, b.max_wall_time_s),
+            (self.adaptation_gpu_hours, b.max_gpu_hours),
+        )):
+            return False
         if self.adaptation_cost_usd > b.max_cost_usd:
             return False
         if (

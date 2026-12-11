@@ -29,3 +29,490 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e '.[gepa]'
       - run: python -m unittest discover -s tests -p 'test_gepa_adapter.py' -v
+
+  sat-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -c "from pysat.solvers import Glucose3; from importlib.metadata import version; assert version('python-sat') == '1.8.dev30'"
+      - run: python -m unittest discover -s tests -p 'test_sat_incremental.py' -v
+      - run: python -m unittest discover -s tests -p 'test_external_dimacs.py' -v
+      - run: python -m unittest discover -s tests -p 'test_clause_harvest.py' -v
+      - run: python -m unittest discover -s tests -p 'test_witness_replay.py' -v
+      - run: python -m strataloop.sat_incremental --repeats 3 > sat-incremental.json
+      - run: python tools/summarize_sat.py sat-incremental.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sat-incremental-report
+          path: sat-incremental.json
+          if-no-files-found: error
+      - run: python tools/sat_cache_ablation.py > sat-cache-ablation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sat-cache-ablation-report
+          path: sat-cache-ablation.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_sat_adaptive.py -v
+      - run: python -m strataloop.sat_adaptive > sat-adaptive.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sat-adaptive-report
+          path: sat-adaptive.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_sat_scope.py -v
+      - run: python tools/sat_scope_control.py > sat-scope-control.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sat-scope-control-report
+          path: sat-scope-control.json
+          if-no-files-found: error
+
+  scoped-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -e .
+      - run: python -m unittest discover -s tests -p test_scoped_conformance.py -v
+      - run: python -m unittest discover -s tests -p test_scoped_wire.py -v
+      - run: node conformance/scoped_sat/verify.mjs
+      - run: python -m unittest discover -s tests -p test_prospective_conformance.py -v
+      - run: node conformance/prospective/verify.mjs
+
+  meta-selection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_meta_selection.py -v
+      - run: python -m strataloop.meta_selection > meta-selection.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-selection-report
+          path: meta-selection.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_genome_probe.py -v
+      - run: python -m strataloop.genome_probe > genome-probe.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genome-probe-report
+          path: genome-probe.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_amortization.py -v
+      - run: python -m strataloop.amortization > amortization.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amortization-report
+          path: amortization.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_learning_gate.py -v
+      - run: python -m strataloop.learning_gate > learning-gate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: learning-gate-report
+          path: learning-gate.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_graph_transfer.py -v
+      - run: python -m strataloop.graph_transfer > graph-transfer.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-transfer-report
+          path: graph-transfer.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_related_graph.py -v
+      - run: python -m strataloop.related_graph > related-graph.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: related-graph-report
+          path: related-graph.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_graph_incremental.py -v
+      - run: python -m strataloop.graph_incremental > graph-incremental.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-incremental-report
+          path: graph-incremental.json
+          if-no-files-found: error
+      - run: python -m unittest discover -s tests -p test_graph_composition.py -v
+      - run: python -m strataloop.graph_composition > graph-composition.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph-composition-report
+          path: graph-composition.json
+          if-no-files-found: error
+      - run: python tools/audit_graph_archive.py graph-composition.json --sha256 "$(sha256sum graph-composition.json | cut -d ' ' -f 1)"
+      - run: python -m unittest discover -s tests -p test_rsi06_inherited.py -v
+      - run: python -m strataloop.rsi06_inherited > rsi06-inherited.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rsi06-inherited-report
+          path: rsi06-inherited.json
+          if-no-files-found: error
+
+  rsi06-budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_rsi06_budget.py -v
+      - run: python -m strataloop.rsi06_budget > rsi06-budget.json
+      - run: python -c 'import json; r=json.load(open("rsi06-budget.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rsi06-budget-report
+          path: rsi06-budget.json
+          if-no-files-found: error
+
+  meta-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_meta_harness.py -v
+      - run: python -m strataloop.meta_harness > meta-harness.json
+      - run: python -c 'import json,statistics as s; r=json.load(open("meta-harness.json")); print(json.dumps({k:{m:{"median_total_ns":s.median(t[m]["total_ns"] for t in v["trials"]),"completed":[t[m]["completed"] for t in v["trials"]],"audit_completed":[t[m]["audit"]["completed"] for t in v["trials"]]} for m in v["trials"][0]} for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-harness-report
+          path: meta-harness.json
+          if-no-files-found: error
+
+  meta-promotion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_meta_promotion.py -v
+      - run: python -m strataloop.meta_promotion > meta-promotion.json
+      - run: python -c 'import json; r=json.load(open("meta-promotion.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-promotion-report
+          path: meta-promotion.json
+          if-no-files-found: error
+
+  meta-reuse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_meta_reuse.py -v
+      - run: python -m strataloop.meta_reuse > meta-reuse.json
+      - run: python -c 'import json; r=json.load(open("meta-reuse.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-reuse-report
+          path: meta-reuse.json
+          if-no-files-found: error
+
+  component-composition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_component_composition.py -v
+      - run: python -m strataloop.component_composition > component-composition.json
+      - run: python -c 'import json; r=json.load(open("component-composition.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-composition-report
+          path: component-composition.json
+          if-no-files-found: error
+
+  component-lifetime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_component_snapshot.py -v
+      - run: python -m strataloop.component_lifetime > component-lifetime.json
+      - run: python -c 'import json; r=json.load(open("component-lifetime.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-lifetime-report
+          path: component-lifetime.json
+          if-no-files-found: error
+
+  structural-reuse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_structural_reuse.py -v
+      - run: python -m strataloop.structural_reuse > structural-reuse.json
+      - run: python -c 'import json; r=json.load(open("structural-reuse.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-reuse-report
+          path: structural-reuse.json
+          if-no-files-found: error
+
+  structural-comparison:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]' networkx==3.4.2
+      - run: python -m unittest discover -s tests -p test_structural_comparison.py -v
+      - run: python -m strataloop.structural_comparison > structural-comparison.json
+      - run: python -c 'import json; r=json.load(open("structural-comparison.json")); print(json.dumps({k:v["summary"] for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-comparison-report
+          path: structural-comparison.json
+          if-no-files-found: error
+
+  negative-knowledge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_negative_knowledge.py -v
+      - run: python -m strataloop.negative_knowledge > negative-knowledge.json
+      - run: python -c 'import json; r=json.load(open("negative-knowledge.json")); print(json.dumps({k:{"selected":v["selected"],"findings":v["findings"],"summary":v["summary"]} for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: negative-knowledge-report
+          path: negative-knowledge.json
+          if-no-files-found: error
+
+  historical-evidence:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m unittest discover -s tests -p test_evidence_compiler.py -v
+      - name: Revalidate pinned external SAT evidence (no solver)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15906082897/zip > clause-history.zip
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 "https://raw.githubusercontent.com/jayelm/satyrs/753a7ca1944100a5dd56b4de9a9980cb878e2a9a/tests/uf250-01.cnf" -o clause-history.cnf
+          test "$(git hash-object clause-history.cnf)" = "1ec1f11dde79348d436f0a8a88686e62f26251e9"
+          python -m strataloop.clause_evidence clause-history.zip clause-history.cnf > clause-history-receipt.json
+          python tools/audit_clause_history.py clause-history.zip clause-history.cnf | tee clause-history-discrimination.json
+          python -m strataloop.research_planner clause-history.zip --clause-cnf clause-history.cnf --budget 16 > clause-research-plan.json
+          python -c 'import json; p=json.load(open("clause-research-plan.json")); assert p["items"][0]["state"]=="defer"; assert [r["id"] for r in p["items"] if r["state"]=="proposed"]==["sat_witness_miss"]; assert p["allocated_units"]==16 and p["execution_authorized"] is False and p["research_savings_measured"] is False; print(p)'
+          python -c 'import json; r=json.load(open("clause-history-receipt.json")); assert r["verified_certificates"]==33; assert r["verified_clause_acceptances"]==128; assert r["research_hint"]=="defer_first32_replay"; assert r["execution_authorized"] is False; print(r)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-clause-history
+          path: |
+            clause-history-receipt.json
+            clause-history-discrimination.json
+            clause-research-plan.json
+          if-no-files-found: error
+      - name: Retrieve pinned historical artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15696053942/zip > historical.zip
+      - run: python -m strataloop.historical_evidence historical.zip > historical-receipt.json
+      - run: python -c 'import json; r=json.load(open("historical-receipt.json")); assert r["receipt"]["verified_certificates"]==7200; assert r["decision"]["avoid_repeating"]==["bounded","proposal","vf2pp"]; assert r["decision"]["execution_authorized"] is False; print(r["decision"])'
+      - run: python -m unittest discover -s tests -p test_research_planner.py -v
+      - run: python -m strataloop.research_planner historical.zip --budget 12 > research-plan.json
+      - run: python -c 'import json; p=json.load(open("research-plan.json")); assert p["allocated_units"]==12; assert [r["id"] for r in p["items"] if r["state"]=="defer"]==["bounded","proposal","vf2pp"]; assert [r["id"] for r in p["items"] if r["state"]=="proposed"]==["external_hardness"]; assert p["execution_authorized"] is False; print(p)'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-research-plan
+          path: research-plan.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-historical-evidence
+          path: historical-receipt.json
+          if-no-files-found: error
+
+  discovery-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python tools/discovery_summary.py | tee discovery-summary.jsonl
+        shell: bash
+      - uses: actions/checkout@v4
+        with:
+          repository: algorithmicsuperintelligence/openevolve
+          ref: 3c51b473eb5abd37c565a30f3cb441025ebede8c
+          path: external-openevolve
+          persist-credentials: false
+      - run: python examples/portable_evidence/openevolve_smoke.py external-openevolve/openevolve/evaluation_result.py | tee openevolve-interop.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discovery-evidence
+          path: |
+            refinement-report.json
+            feature_discovery-report.json
+            cross_family-report.json
+            discovery-summary.jsonl
+            openevolve-interop.json
+          if-no-files-found: error
+
+  lifetime-economics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - run: python -m unittest discover -s tests -p test_lifetime_economics.py -v
+      - run: python -m strataloop.lifetime_economics > lifetime-economics.json
+      - run: python -m strataloop.lifetime_audit lifetime-economics.json > lifetime-audit.json
+      - run: python -m strataloop.lifetime_discrimination lifetime-economics.json > lifetime-discrimination.json
+      - run: cat lifetime-discrimination.json
+      - run: python -c 'import json; r=json.load(open("lifetime-economics.json")); print(json.dumps({k:{"training_ns":v["training_ns"],"median_final_saving_ns":v["median_final_saving_ns"],"trials":[t["summary"] for t in v["trials"]]} for k,v in r["groups"].items()},sort_keys=True))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lifetime-economics-report
+          path: |
+            lifetime-economics.json
+            lifetime-audit.json
+            lifetime-discrimination.json
+          if-no-files-found: error
+
+  external-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[sat]'
+      - name: Fetch and benchmark ten pinned third-party generated CNFs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p external-reports external-inputs
+          while read -r name blob; do
+            file="external-inputs/$name.cnf"
+            curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 "https://raw.githubusercontent.com/AlexanderV/LogicalOptimizer/056788e0e65bc33403d877856b7990f749062a7e/LogicalOptimizer.Benchmarks/SatCorpus/$name.cnf" -o "$file"
+            test "$(git hash-object "$file")" = "$blob"
+            python -m strataloop.external_baseline "$file" --sha256 "$(sha256sum "$file" | cut -d ' ' -f 1)" > "external-reports/$name.json"
+          done <<'PINS'
+          uf075-01 8b32e4df9c59107775d9767b2ec53499f711bcca
+          uf080-01 b1182eca205d09d73bb7a341ba8df5b5323f0bd1
+          uf090-01 ab4b76dd784480a96ddb2fda85af8c2a1970b7f2
+          uf095-01 525145f5ba6755b789780c115056cfc96d690083
+          uf100-01 8c22e70c19b6bf6eb07b357684049c0fdfaa3044
+          uf105-01 017f80e381b0dadc6adc7288391d648b4e7c4e1f
+          uf110-01 81a3ec0e9ee0a8255f45ab6da92d79ceec03925b
+          uf115-01 c9c3bffdc5d173cf6f281a19182915da21603dc2
+          uf120-01 1594d9ee24c3b32f9a63aa6321d39d2c185e9672
+          uf125-01 522168bc312493ee09ba188947c4df0a6a738ec3
+          PINS
+      - run: python -m unittest discover -s tests -p test_solver_headroom.py -v
+      - run: python -m strataloop.solver_headroom external-reports/*.json > external-headroom.json
+      - run: python -c 'import json,glob; files=sorted(glob.glob("external-reports/*.json")); assert len(files)==10; print(json.dumps({f:{k:r[k] for k in ("variables","clauses","median_ns","comparable_verified_sat")} for f in files for r in [json.load(open(f))]},sort_keys=True))'
+      - run: cat external-headroom.json
+      - name: Probe independent larger and structured instances
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p frontier
+          while read -r path blob; do
+            name="$(basename "$path" .cnf)"
+            file="external-inputs/$name.cnf"
+            curl --fail --silent --show-error --location --max-time 60 --max-filesize 8388608 "https://raw.githubusercontent.com/jayelm/satyrs/753a7ca1944100a5dd56b4de9a9980cb878e2a9a/$path" -o "$file"
+            test "$(git hash-object "$file")" = "$blob"
+            timeout 60s python -m strataloop.external_baseline "$file" --sha256 "$(sha256sum "$file" | cut -d ' ' -f 1)" > "frontier/$name.json"
+          done <<'PINS'
+          tests/uf250-01.cnf 1ec1f11dde79348d436f0a8a88686e62f26251e9
+          tests/phole/hole8.cnf 660cdfb5e95952d127d27a1bde00c23c1b6c57d5
+          tests/empty_sudoku.cnf f4c4e7b633ab713715adcdd33497f52e53229e0e
+          PINS
+      - run: python -c 'import glob,json; print(json.dumps({f:{"median_ns":r["median_ns"],"statuses":{k:[x["status"] for x in v] for k,v in r["rows"].items()}} for f in sorted(glob.glob("frontier/*.json")) for r in [json.load(open(f))]},sort_keys=True))'
+      - name: Measure portable clause replay on pinned uf250 instance
+        run: |
+          timeout 120s python -m strataloop.clause_replay_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" > clause-replay.json
+          python -c 'import json; r=json.load(open("clause-replay.json")); print(json.dumps({k:r[k] for k in ("median_ns","comparable","net_saving_ns","rsi_verified")} | {"proposals":[x["proposals"] for x in r["rows"].get("portable",[])],"accepted":[len(x["transfer"]["accepted"]) for x in r["rows"].get("portable",[])],"statuses":{m:[[x["source"]["status"],x["target"]["status"]] for x in v] for m,v in r["rows"].items()},"target_stats":{m:[x["target"]["stats"] for x in v] for m,v in r["rows"].items()},"setup_status":r["setup"]["status"],"setup_ns":r["setup"]["elapsed_ns"]},sort_keys=True))'
+      - name: Measure SAT encoding reuse including fallback
+        run: |
+          timeout 120s python -m strataloop.sat_encoding_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" --miss-cnf external-inputs/uf125-01.cnf --miss-sha256 "$(sha256sum external-inputs/uf125-01.cnf | cut -d ' ' -f 1)" > sat-encoding-economics.json
+          python -c 'import json; r=json.load(open("sat-encoding-economics.json")); print({k:v for k,v in r.items() if k not in ("rows","source")})'
+      - name: Measure persistent SAT knowledge across fresh processes
+        run: |
+          timeout 240s python -m strataloop.sat_knowledge_lifetime external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" --miss-cnf external-inputs/uf125-01.cnf --miss-sha256 "$(sha256sum external-inputs/uf125-01.cnf | cut -d ' ' -f 1)" > sat-knowledge-lifetime.json
+          python -c 'import json; r=json.load(open("sat-knowledge-lifetime.json")); print({k:v for k,v in r.items() if k!="rows"})'
+      - name: Measure bounded SAT archive pressure and invariant collisions
+        run: |
+          python -m strataloop.sat_knowledge_pressure > sat-knowledge-pressure.json
+          cat sat-knowledge-pressure.json
+      - name: Measure candidate component fingerprint ablation
+        run: |
+          python -m strataloop.sat_fingerprint_ablation > sat-fingerprint-ablation.json
+          cat sat-fingerprint-ablation.json
+      - name: Measure candidate-cap recall frontier
+        run: |
+          python -m strataloop.sat_recall_frontier > sat-recall-frontier.json
+          cat sat-recall-frontier.json
+      - name: Measure actual SAT eviction economics
+        run: |
+          timeout 180s python -m strataloop.sat_eviction_economics external-inputs/uf250-01.cnf --sha256 "$(sha256sum external-inputs/uf250-01.cnf | cut -d ' ' -f 1)" --miss-cnf external-inputs/uf125-01.cnf --miss-sha256 "$(sha256sum external-inputs/uf125-01.cnf | cut -d ' ' -f 1)" > sat-eviction-economics.json
+          python -c 'import json; r=json.load(open("sat-eviction-economics.json")); print(r["schema"],r["summary"])'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-baseline-report
+          path: |
+            external-reports/*.json
+            external-headroom.json
+            frontier/*.json
+            clause-replay.json
+            sat-encoding-economics.json
+            sat-knowledge-lifetime.json
+            sat-knowledge-pressure.json
+            sat-fingerprint-ablation.json
+            sat-recall-frontier.json
+            sat-eviction-economics.json
+          if-no-files-found: error

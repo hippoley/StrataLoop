@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from math import isfinite
 from typing import Mapping, Sequence
 
 
@@ -130,7 +131,12 @@ class RealityDeltaReceipt:
             raise KeyError(f"metric {metric!r} is missing from one snapshot")
         if isinstance(before, bool) or isinstance(after, bool):
             raise TypeError("boolean metrics do not define a numeric delta")
-        return float(after) - float(before)
+        if not isinstance(before, (int, float)) or not isinstance(after, (int, float)):
+            raise TypeError("metrics must be numeric")
+        delta = float(after) - float(before)
+        if not all(isfinite(v) for v in (before, after, delta)):
+            raise ValueError("metrics and delta must be finite")
+        return delta
 
     def evidence_for(self, kind: ChangeKind) -> tuple[str, ...]:
         return tuple(
@@ -232,7 +238,13 @@ class PromotionGate:
         reasons: list[str] = []
 
         for gate in (*self.targets, *self.guards):
-            benefit = gate.normalized_benefit(receipt)
+            try:
+                if not all(isfinite(v) and v >= 0 for v in (gate.min_improvement, gate.max_regression)):
+                    raise ValueError("invalid gate threshold")
+                benefit = gate.normalized_benefit(receipt)
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                reasons.append(f"metric {gate.metric}: invalid or missing evidence ({exc})")
+                continue
             benefits[gate.metric] = benefit
             if gate.target and benefit < gate.min_improvement:
                 reasons.append(
